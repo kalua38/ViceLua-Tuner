@@ -78,21 +78,15 @@ Unlike tools that require a decrypted game dump (ShadowMount+) and call `kernel_
 ## Installation & Usage (PS5)
 
 ### Requirements
-- A jailbroken **PS5 / PS5 Slim / PS5 Pro** with an ELF loader listening on port **`9021`** (tested on **FW `14.42`**; built with the latest `ps5-payload-sdk` CRT supporting FW 14.xx).
+- A jailbroken **PS5 / PS5 Slim / PS5 Pro** with an ELF loader listening (tested on **FW `14.42`**;).
 - **GTA VI** retail or dump copy — tested on **`PPSA01547` (`01.003.001`)**. *(No ShadowMount+ or decrypted eboot needed.)*
 - Phone or PC on the same local Wi-Fi/LAN to access the Web UI (optional — defaults work out of the box).
 
 ### Step-by-Step Setup
 1. **Download `ViceLuaTuner.elf`** from the [Releases](../../releases) page (or build it yourself below).
 2. **Make sure GTA VI is closed.**
-3. **Send `ViceLuaTuner.elf` to your PS5** on port `9021`:
-   - **From macOS / Linux:**
-     ```bash
-     nc -N <YOUR-PS5-IP> 9021 < ViceLuaTuner.elf
-     ```
-     *(or using `socat`: `socat -u FILE:ViceLuaTuner.elf TCP:<YOUR-PS5-IP>:9021`)*
-   - **From Windows:** use NetCat, Payload Guest, or any PS5 Payload Sender pointed at `<YOUR-PS5-IP>:9021`.
-   - **Or via PS5 Payload Manager:** copy `ViceLuaTuner.elf` into your local payloads folder and launch it before opening GTA VI.
+3. **Send `ViceLuaTuner.elf` to your PS5**:
+   - **Via PS5 Payload Manager:** copy `ViceLuaTuner.elf` into your local payloads folder and launch it before opening GTA VI.
 4. **Wait for the TV notification:** `ViceLua Tuner ready` — it displays your Web UI address (`http://<YOUR-PS5-IP>:6160`).
 5. **Open the Web UI** on your phone/PC (`http://<YOUR-PS5-IP>:6160`) or via the **ViceLua Tuner** tile in your PS5 Media tab.
    - Make sure **Frame Rate** is set to **`30 to 60`** *before* launching the game so memory is reserved at boot.
