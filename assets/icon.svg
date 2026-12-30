@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2b094e"/>
+      <stop offset="48%" stop-color="#140529"/>
+      <stop offset="100%" stop-color="#080312"/>
+    </linearGradient>
+    <radialGradient id="glowP" cx="28%" cy="30%" r="48%">
+      <stop offset="0%" stop-color="#ff3cac" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#ff3cac" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx="76%" cy="32%" r="45%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moonGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="52%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#ff3cac"/>
+    </linearGradient>
+    <linearGradient id="palmGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="65%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#ff3cac"/>
+    </linearGradient>
+    <linearGradient id="horGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff3cac"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="txtGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#f3e8ff"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <filter id="neon" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="neonL" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <rect width="512" height="512" fill="url(#glowP)"/>
+  <rect width="512" height="512" fill="url(#glowC)"/>
+  <path transform="translate(176,152) rotate(-25)" d="M56.6,-72.5A92,92 0 1 0 56.6,72.5A76.4,76.4 0 1 1 56.6,-72.5Z" fill="none" stroke="url(#moonGrad)" stroke-width="11" stroke-linejoin="round" filter="url(#neon)"/>
+  <g transform="translate(374,112) scale(1.0)" fill="none" stroke="url(#palmGrad)" stroke-width="9.5" stroke-linecap="round" filter="url(#neon)">
+    <path d="M0,0C-18,-34 -52,-40 -84,-16"/>
+    <path d="M0,0C-26,-12 -58,2 -66,38"/>
+    <path d="M0,0C-14,-44 -40,-66 -74,-62"/>
+    <path d="M0,0C18,-34 52,-40 84,-16"/>
+    <path d="M0,0C26,-12 58,2 66,38"/>
+    <path d="M0,0C14,-44 40,-66 74,-62"/>
+    <path d="M0,0C16,50 10,110 -10,170"/>
+  </g>
+  <path d="M44,284L468,284.1" stroke="url(#horGrad)" stroke-width="11" stroke-linecap="round" filter="url(#neonL)"/>
+  <path d="M112,310H240" stroke="#22d3ee" stroke-width="6.5" stroke-linecap="round" opacity="0.9" filter="url(#neonL)"/>
+  <path d="M274,310H334" stroke="#ff3cac" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
+  <g transform="translate(38,446) scale(0.836)" fill="none" stroke="url(#txtGrad)" stroke-width="17.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neon)">
+    <path transform="translate(0,0)" d="M0,-100L37,0L74,-100"/>
+    <path transform="translate(97,0)" d="M0,-66L0.1,0" stroke="#ffffff"/>
+    <path transform="translate(121,0)" d="M57,-56A33,33 0 1 0 57,-10"/>
+    <path transform="translate(199,0)" d="M1,-34H66A33,33 0 1 0 57,-10"/>
+    <path transform="translate(297,0)" d="M0,-100V0H50"/>
+    <path transform="translate(368,0)" d="M0,-66V-29A29,29 0 0 0 58,-29V-66M58,-29V0"/>
+    <path transform="translate(452,0)" d="M66,-33A33,33 0 1 0 0,-33A33,33 0 1 0 66,-33M66,-66V0"/>
+    <circle cx="97" cy="-97" r="11" fill="#ff3cac" stroke="none"/>
+  </g>
+</svg>

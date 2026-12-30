@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ViceLua Tuner</title>
+<link rel="icon" href="/icon.png">
+<style>
+/* Vice City Twilight Neon: deep violet-indigo ground, luminous purple/magenta/cyan gradients,
+ * glass cards, crisp legibility on phone, desktop and PS5 browser. Zero external assets. */
+:root{
+  --bg:#090414;
+  --plane:#110722;
+  --surf:rgba(24,12,44,.84);
+  --up:rgba(41,20,74,.92);
+  --line:rgba(192,132,252,.22);
+  --edge:rgba(216,180,254,.44);
+  --txt:#f8f4ff;
+  --mut:#b8a5d6;
+  --acc:#c084fc;
+  --cyan:#22d3ee;
+  --pink:#ff3cac;
+  --gold:#ffb86c;
+  --err:#ff8fa3;
+  --grad:linear-gradient(135deg,#ff3cac 0%,#a855f7 52%,#22d3ee 100%);
+  --grad-soft:linear-gradient(135deg,rgba(255,60,172,.18) 0%,rgba(168,85,247,.16) 52%,rgba(34,211,238,.14) 100%);
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
+body{
+  background:
+    radial-gradient(62rem 36rem at 8% -6%,rgba(255,60,172,.20),transparent 62%),
+    radial-gradient(54rem 34rem at 92% 4%,rgba(168,85,247,.22),transparent 60%),
+    radial-gradient(46rem 30rem at 55% 108%,rgba(34,211,238,.13),transparent 62%),
+    linear-gradient(180deg,#0c051a 0%,#080312 55%,#0b0518 100%);
+  background-attachment:fixed;
+  color:var(--txt);
+  font:1rem/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  min-height:100vh;
+}
+button,textarea,input{font:inherit;color:inherit}
+button{background:none;border:0;border-radius:var(--r);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+:focus{outline:2px solid var(--cyan);outline-offset:-2px;border-radius:var(--r)}
+:focus:not(:focus-visible){outline:none}
+[hidden],.wait section,.wait .orig{display:none!important}
+h1,h2,.name,.val,.big,nav button,.pick b{font-weight:600;line-height:1.25}
+h1{font-size:1.45rem;letter-spacing:.01em}
+h2{font-size:1.1875rem;margin:0 0 .75rem;color:#f3e8ff;letter-spacing:.02em}
+section>div{margin-bottom:2.25rem}
+section>*+h2,section>#rec,section>#last{margin-top:2.25rem}
+.sub{color:var(--mut)}
+h2+.sub{margin:-.45rem 0 .85rem;font-size:.9375rem}
+
+/* ---- header, live telemetry & navigation ---- */
+.side,.frame{display:contents}
+header{
+  background:linear-gradient(180deg,rgba(26,10,48,.96) 0%,rgba(16,7,32,.92) 100%);
+  position:relative;
+}
+header::before{
+  content:"";
+  display:block;
+  height:3px;
+  background:var(--grad);
+  box-shadow:0 0 18px rgba(255,60,172,.65),0 0 28px rgba(168,85,247,.5);
+}
+.in{max-width:52rem;margin:0 auto;padding:0 1rem}
+.top{padding-top:1rem;padding-bottom:.4rem}
+.top p{margin-top:.25rem;font-size:.9375rem}
+.brand{display:flex;align-items:center;gap:.75rem}
+.brand svg{
+  flex:none;width:2.85rem;height:2.85rem;
+  border-radius:10px;
+  box-shadow:0 0 16px rgba(168,85,247,.38),0 0 6px rgba(255,60,172,.28);
+}
+.title-wrap{display:flex;flex-direction:column;gap:.1rem}
+.title-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.brand h1{
+  background:var(--grad);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  font-weight:800;
+  letter-spacing:.02em;
+  text-shadow:0 0 26px rgba(168,85,247,.25);
+}
+.pill{
+  font-size:.6875rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  padding:.15rem .5rem;border-radius:999px;
+  background:rgba(168,85,247,.22);
+  border:1px solid rgba(255,60,172,.48);
+  color:#ffd6f0;
+  box-shadow:0 0 10px rgba(255,60,172,.24);
+}
+.foot{margin-top:2.5rem;font-size:.875rem;color:var(--mut);opacity:.85}
+#gen{font-weight:600;color:#e9d5ff}
+.stick{
+  position:sticky;top:0;z-index:5;
+  background:rgba(15,6,30,.92);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(192,132,252,.32);
+  box-shadow:0 6px 24px rgba(6,2,14,.55);
+  padding-bottom:.6rem;
+}
+.nums{display:flex;align-items:flex-end;gap:1.5rem;padding-top:.6rem;padding-bottom:.5rem;font-variant-numeric:tabular-nums}
+.nums>div{min-width:0}
+.big{display:block;font-size:1.5rem;font-weight:600;color:#f3e8ff}
+.nums>div:first-child .big{
+  font-size:3.6rem;line-height:1;font-weight:800;
+  background:linear-gradient(135deg,#ff4ecd 0%,#c084fc 55%,#22d3ee 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  filter:drop-shadow(0 0 14px rgba(255,60,172,.42));
+}
+.nums .sub{display:block;font-size:.8125rem;line-height:1.3;color:var(--mut)}
+.line{padding-top:.2rem;padding-bottom:.6rem;font-size:.9375rem;color:#e4d4ff}
+nav{display:flex;gap:.35rem}
+nav button{
+  flex:1 1 auto;min-height:2.85rem;padding:.45rem .65rem;font-size:.9375rem;
+  text-align:center;font-weight:500;color:var(--mut);
+  border:1px solid transparent;border-radius:10px;
+  transition:background .18s,color .18s,border-color .18s,box-shadow .18s;
+}
+nav button:hover:not([aria-selected=true]){background:rgba(168,85,247,.12);color:var(--txt)}
+nav button[aria-selected=true]{
+  background:var(--grad-soft);
+  color:#fff;font-weight:600;
+  border-color:rgba(255,60,172,.68);
+  box-shadow:0 0 16px rgba(168,85,247,.34),inset 0 0 12px rgba(255,60,172,.14);
+}
+
+/* ---- option cards & controls ---- */
+main{padding-top:1.5rem!important;padding-bottom:5rem!important}
+.list{
+  background:var(--surf);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:0 10px 30px rgba(4,1,12,.45),inset 0 1px 0 rgba(255,255,255,.05);
+  overflow:hidden;
+}
+.list>*+*,.row+.row{border-top:1px solid rgba(192,132,252,.14)}
+.opt{transition:background-color .16s}
+.opt.open{background:linear-gradient(180deg,rgba(46,20,82,.92) 0%,rgba(28,13,52,.94) 100%)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;min-height:4rem;padding:.85rem 1.05rem}
+.head>span,.head>div{min-width:0}
+button.head:hover:not(:disabled){background:rgba(168,85,247,.12)}
+.name{display:block;font-size:1.03rem;color:#fbf8ff}
+.sen,.ans{display:block;font-size:.9rem;color:var(--mut);margin-top:.15rem}
+.ans{color:#7ee8fa;margin-top:.28rem;font-weight:500}
+.ans:empty,.sen:empty{display:none}
+.ans.no{color:var(--err)}
+.val{flex:none;max-width:45%;font-size:.95rem;font-weight:500;color:var(--mut);text-align:right}
+.val.own{color:#f9a8d4;font-weight:600;text-shadow:0 0 10px rgba(255,60,172,.35)}
+button.head .val::after{content:"";display:inline-block;width:.48rem;height:.48rem;margin:0 .125rem .2rem .7rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.85}
+.open .val::after{transform:rotate(-135deg)!important;margin-bottom:-.05rem!important}
+.off .name,.off .val{color:var(--mut);opacity:.7}
+.busy{opacity:.65}
+.pick{
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  width:calc(100% - 1.2rem);margin:.25rem .6rem;min-height:3.15rem;padding:.6rem .75rem;
+  border:1px solid transparent;border-radius:10px;
+  transition:background .15s,border-color .15s,box-shadow .15s;
+}
+.pick b{display:block;font-size:.97rem;font-weight:500;color:var(--txt)}
+.pick span{font-size:.875rem;color:var(--mut)}
+.pick>i{flex:none;font-style:normal;font-size:.8125rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#67e8f9}
+.pick:hover:not(:disabled){background:rgba(168,85,247,.16)}
+.pick[aria-pressed=true],.pick[aria-pressed=true]:hover{
+  background:var(--grad-soft);
+  border-color:rgba(255,60,172,.72);
+  box-shadow:0 0 14px rgba(168,85,247,.28);
+}
+.pick[aria-pressed=true] b{font-weight:600;color:#fff}
+.pick[aria-pressed=true] span{color:#efe3ff}
+.open>div{padding-bottom:.45rem}
+
+/* ---- neon switches & sliders ---- */
+.sw{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:.75rem;min-height:3rem;min-width:3.5rem}
+.sw i{
+  flex:none;width:3.3rem;height:1.8rem;
+  border:2px solid var(--edge);border-radius:999px;padding:.18rem;
+  background:rgba(12,5,24,.8);
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.sw i::after{
+  content:"";display:block;width:1.15rem;height:100%;border-radius:50%;
+  background:var(--mut);
+  transition:transform .18s,background .18s,box-shadow .18s;
+}
+.sw[aria-checked=true] i{
+  border-color:#ff3cac;
+  background:linear-gradient(135deg,rgba(255,60,172,.35),rgba(168,85,247,.42));
+  box-shadow:0 0 14px rgba(255,60,172,.45);
+}
+.sw[aria-checked=true] i::after{
+  background:linear-gradient(135deg,#fff 0%,#67e8f9 100%);
+  box-shadow:0 0 8px rgba(34,211,238,.75);
+  transform:translateX(1.48rem);
+}
+.sw .val{max-width:none}
+
+.btn{
+  min-height:2.9rem;padding:.55rem 1.05rem;
+  border:1px solid var(--edge);border-radius:10px;
+  background:rgba(28,13,52,.72);
+  font-weight:600;font-size:.9375rem;
+  transition:background .16s,border-color .16s,box-shadow .16s,transform .1s;
+}
+.btn:hover:not(:disabled){
+  background:rgba(168,85,247,.24);
+  border-color:#d8b4fe;
+  box-shadow:0 0 14px rgba(168,85,247,.28);
+}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.go{
+  border:1px solid rgba(255,60,172,.82);
+  background:linear-gradient(135deg,rgba(255,60,172,.34) 0%,rgba(168,85,247,.38) 65%,rgba(34,211,238,.28) 100%);
+  color:#fff;
+  box-shadow:0 0 18px rgba(255,60,172,.32);
+}
+.btn.go:hover:not(:disabled){
+  background:linear-gradient(135deg,rgba(255,60,172,.48) 0%,rgba(168,85,247,.52) 65%,rgba(34,211,238,.36) 100%);
+  box-shadow:0 0 22px rgba(255,60,172,.48);
+}
+.btn:disabled{color:var(--mut);border-color:var(--line);opacity:.55}
+.acts{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.8rem}
+.note{
+  background:linear-gradient(135deg,rgba(40,14,68,.92) 0%,rgba(22,10,44,.94) 100%);
+  border:1px solid rgba(255,60,172,.52);
+  border-radius:var(--r);
+  padding:1rem 1.1rem;margin-bottom:1rem;
+  box-shadow:0 0 22px rgba(255,60,172,.16);
+}
+.note b{display:block;color:#ffd6f0}
+.orig{margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--line)}
+canvas{
+  width:100%;height:5.5rem;display:block;
+  background:rgba(14,6,28,.72);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:.35rem;
+}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1.5rem;padding:1rem}
+#keysSay{margin-top:1rem}
+#keys{padding:.75rem 0 0}
+dt{color:#f9a8d4;font-weight:600}
+dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0;color:#e9d5ff}
+details{margin-top:1.5rem}
+summary{min-height:3rem;padding:.75rem 0;cursor:pointer;font-weight:600;color:#e9d5ff}
+textarea{
+  display:block;width:100%;min-height:8rem;margin:.75rem 0;padding:.8rem;
+  background:rgba(14,6,28,.88);border:1px solid var(--edge);border-radius:var(--r);
+  font:.875rem/1.5 ui-monospace,Menlo,monospace;color:#f3e8ff;
+}
+.rng{display:flex;align-items:center;gap:1rem;padding:0 1.05rem .85rem}
+.rng input{flex:1;min-width:0;height:2.75rem;-webkit-appearance:none;appearance:none;background:none}
+.rng input::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:var(--grad);box-shadow:0 0 10px rgba(168,85,247,.45)}
+.rng input::-webkit-slider-thumb{
+  -webkit-appearance:none;width:1.65rem;height:1.65rem;margin-top:calc(2px - .825rem);
+  border:2px solid #fff;border-radius:50%;
+  background:linear-gradient(135deg,#ff3cac,#a855f7);
+  box-shadow:0 0 12px rgba(255,60,172,.75);
+}
+.rng input::-moz-range-track{height:4px;border-radius:999px;background:var(--grad)}
+.rng input::-moz-range-thumb{
+  width:1.5rem;height:1.5rem;border:2px solid #fff;border-radius:50%;
+  background:linear-gradient(135deg,#ff3cac,#a855f7);
+  box-shadow:0 0 12px rgba(255,60,172,.75);
+}
+.rng output{width:3rem;text-align:right;font-variant-numeric:tabular-nums}
+#toast{
+  position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:9;max-width:32rem;margin:0 auto;
+  background:linear-gradient(135deg,rgba(35,14,66,.96) 0%,rgba(20,9,42,.96) 100%);
+  border:1px solid rgba(34,211,238,.72);
+  box-shadow:0 8px 28px rgba(4,1,12,.7),0 0 18px rgba(168,85,247,.38);
+  border-radius:var(--r);padding:.8rem 1.05rem;
+  opacity:0;pointer-events:none;transition:opacity .2s;color:#fff;font-weight:500;
+}
+#toast.show{opacity:1}
+
+@media(max-width:480px){
+  .sw{flex-direction:column-reverse;align-items:flex-end;gap:.25rem}
+  .sw .val{font-size:.875rem}
+}
+@media(max-width:380px){nav button{padding:.45rem .25rem;font-size:.875rem}}
+@media(max-height:520px) and (max-width:899px){.stick{position:static}}
+@media(min-width:900px){
+  body{display:grid;grid-template-columns:21rem minmax(0,1fr);min-height:100vh}
+  .side{
+    display:block;
+    background:linear-gradient(180deg,rgba(22,9,42,.96) 0%,rgba(12,5,26,.96) 100%);
+    border-right:1px solid var(--line);
+    box-shadow:6px 0 32px rgba(4,1,12,.45);
+  }
+  header{border-bottom:1px solid rgba(192,132,252,.28);padding-bottom:1.25rem}
+  .side .in{padding-left:1.5rem;padding-right:1.5rem}
+  .frame{display:block;position:sticky;top:0;max-height:100vh;overflow-y:auto}
+  .stick{position:static;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .top{padding-top:1.75rem}
+  h1{font-size:1.65rem}
+  .nums{flex-wrap:wrap;gap:1rem 2rem;padding-top:1.5rem;padding-bottom:1rem}
+  .nums>div:first-child{flex:0 0 100%}
+  .nums>div:first-child .big{font-size:5.4rem}
+  .big{font-size:1.7rem}
+  .line{padding-bottom:1.5rem}
+  .side nav.in{flex-direction:column;gap:.35rem;padding:0 1.15rem 1.5rem}
+  nav button{text-align:left;min-height:3.1rem;padding:.55rem .85rem;font-size:1.05rem}
+  main.in{margin:0;max-width:60rem;padding:2rem 2.5rem}
+}
+@media(min-width:1600px){html{font-size:20px}main.in{padding-left:4rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="side"><div class="frame">
+  <header><div class="in top"><div class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2a0b4a"/><stop offset="55%" stop-color="#140626"/><stop offset="100%" stop-color="#090414"/></linearGradient><linearGradient id="moonG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="55%" stop-color="#c084fc"/><stop offset="100%" stop-color="#ff3cac"/></linearGradient><linearGradient id="horG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ff3cac"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#bgG)"/><path transform="translate(24,25) rotate(-25)" d="M8.5,-10.8A13.8,13.8 0 1 0 8.5,10.8A11.4,11.4 0 1 1 8.5,-10.8Z" fill="none" stroke="url(#moonG)" stroke-width="2.7" stroke-linejoin="round"/><g transform="translate(46,20) scale(0.155)" fill="none" stroke="#22d3ee" stroke-width="15" stroke-linecap="round"><path d="M0,0C-18,-34 -52,-40 -84,-16"/><path d="M0,0C-26,-12 -58,2 -66,38"/><path d="M0,0C-14,-44 -40,-66 -74,-62"/><path d="M0,0C18,-34 52,-40 84,-16"/><path d="M0,0C26,-12 58,2 66,38"/><path d="M0,0C14,-44 40,-66 74,-62"/><path d="M0,0C16,50 10,110 -10,175"/></g><path d="M8,49H56" stroke="url(#horG)" stroke-width="2.8" stroke-linecap="round"/><path d="M18,54H36" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" opacity=".85"/></svg><div class="title-wrap"><div class="title-row"><h1>ViceLua</h1><span class="pill">Tuner</span></div></div></div><p id="game" role="status">Connecting to console</p><p id="gen"></p></div></header>
+  <div class="stick">
+    <div class="in nums" id="nums" hidden>
+      <div><span class="big" id="nShown"></span><span class="sub">frames per second</span></div>
+      <div><span class="big" id="nReal"></span><span class="sub">real FPS</span></div>
+      <div><span class="big" id="nLag"></span><span class="sub">input lag</span></div>
+    </div>
+    <p class="in line" id="state"></p>
+    <nav class="in" role="tablist" aria-label="Sections" id="tabs">
+      <button type="button" role="tab" id="t0" aria-controls="p0">Game</button>
+      <button type="button" role="tab" id="t1" aria-controls="p1">Image</button>
+      <button type="button" role="tab" id="t2" aria-controls="p2">Graphics</button>
+      <button type="button" role="tab" id="t3" aria-controls="p3">System</button>
+    </nav>
+  </div>
+</div></div>
+<main class="in wait" id="main">
+<div id="notes" role="status"></div>
+
+<section id="p0" role="tabpanel" aria-labelledby="t0">
+  <div><h2>Game</h2><div class="list" data-in="juego"></div></div>
+  <div id="min" hidden><h2>Last Minute</h2>
+    <p class="sub">The flatter the line, the smoother the frame pacing.</p>
+    <canvas id="chart" role="img" aria-label="Frame pacing over the last minute"></canvas></div>
+</section>
+
+<section id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+  <div><h2>Image</h2><div class="list" data-in="imagen"></div></div>
+  <div><h2>Light &amp; Color</h2><div class="list" data-in="color"></div></div>
+</section>
+
+<section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+  <h2>Graphics</h2>
+  <p class="sub">Original matches stock game settings. Lower levels trade detail for lighter GPU load.</p>
+  <div class="list" data-in="graficos"></div>
+</section>
+
+<section id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+  <h2>Notifications &amp; Controller</h2>
+  <div class="list" data-in="sistema"></div>
+  <p class="sub" id="keysSay">Shortcuts: hold L1 + R1 and press:</p>
+  <dl id="keys"><dt>Down</dt><dd>Re-enables frame generation. To turn it off, hold all three buttons for 2 seconds.</dd><dt>Right</dt><dd>Marks the current moment in the session recording.</dd></dl>
+  <div id="rec" hidden>
+    <h2>Session Recording</h2>
+    <p class="sub">Logs gameplay telemetry for later analysis. Not a video capture.</p>
+    <div class="list">
+      <div class="head"><div><span class="name" id="recL">Record while playing</span><span class="sen" id="recSay"></span></div><button type="button" class="sw" role="switch" id="recSw" aria-labelledby="recL" aria-checked="false"><span class="val"></span><i></i></button></div>
+      <div class="head" id="recMk"><div><span class="name">Something looked off</span><span class="sen" id="recMkSay"></span></div><button type="button" class="btn go" id="recMark">Mark</button></div>
+    </div>
+  </div>
+  <h2>Backups &amp; Diagnostics</h2>
+  <p class="sub">The report helps troubleshoot issues. Settings let you save or restore your config.</p>
+  <div class="acts">
+    <button type="button" class="btn" id="copyRep">Copy Report</button>
+    <button type="button" class="btn" id="dlRep">Download Report</button>
+    <button type="button" class="btn" id="copyCfg">Copy Settings</button>
+  </div>
+  <details><summary>Restore Settings</summary>
+    <label for="imp" class="sub">Paste your copied settings below.</label>
+    <textarea id="imp" spellcheck="false"></textarea>
+    <button type="button" class="btn" id="doImp">Apply Settings</button>
+  </details>
+</section>
+
+<div class="orig" id="orig">
+  <p id="origSay"></p>
+  <div class="acts"><button type="button" class="btn" id="reset">Reset All to Original</button><button type="button" class="btn go" id="resetYes" hidden>Yes, Reset to Original</button><button type="button" class="btn" id="resetNo" hidden>Cancel</button></div>
+</div>
+<p class="foot">ViceLua Tuner &middot; Based on ViceTuner (GPL-3.0)</p>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function put(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t;}
+let S=null,cfg={},tab=0,saving=0,sig='',lost=0,open='',held=false;
+const hist=[],samples=[];
+const has=k=>+cfg[k]||0,on=()=>!!(S&&S.game_attached),val=x=>typeof x==='function'?x():x;
+
+/* ---- frames per second: one row, two keys (fg= and fps=) in one request ---- */
+const most=()=>S&&S.hz120?120:60;
+const PACE=[
+  {show:1,id:1,l:'30 to 60',d:'The game renders 30 FPS and 30 frames are generated. Smoothest experience.',s:'The game renders 30 FPS and 30 frames are generated.',ch:{fg:1,fps:30}},
+  {show:1,id:4,l:'Unlocked',d:()=>most()>60?'No cap, real game frames only. Your current display supports up to 120 Hz.':'No cap. On your current 60 Hz display this behaves the same as Up to 60.',s:()=>most()>60?'No cap. Your current display supports up to 120 Hz.':'On your current 60 Hz display this behaves the same as Up to 60.',ch:{fg:0,fps:0}},
+  {show:1,id:2,l:'Up to 60',d:'Real game frames only. In heavy streets it can hover near 30 and feel uneven.',s:'Real game frames only. May feel uneven in heavy scenes.',ch:{fg:0,fps:60}},
+  {show:1,id:3,l:'30 (Stock)',d:'Stock 30 FPS only, no generated frames.',s:'Stock 30 FPS only, no generated frames.',ch:{fg:0,fps:30}}
+];
+const paceId=()=>has('fg')?1:has('fps')===30?3:has('fps')>60||!has('fps')?4:2,pace=()=>PACE.find(x=>x.id===paceId());
+const inMenu=()=>!!(S.copy&&S.copy.state===12);
+function paceTxt(){
+  const r=S.rate;if(r&&r.fell)return r.say;
+  if(!on())return '';
+  if(has('fg')&&!S.xom_fg)return 'Starts once the game finishes loading.';
+  if(has('fg')&&inMenu())return 'Frame generation pauses automatically in menus.';
+  if(r)return r.s?'Now: '+Math.round(r.real)+' real, '+Math.round(r.shown)+' on screen.':'Measuring for a few seconds.';
+  const m=measure();if(!m||!(m.real>0))return 'Measuring for a few seconds.';
+  return 'Now: '+Math.round(m.real)+' real, '+shownNow(m)+' on screen.';
+}
+
+/* ---- states of rows that do not answer via S.say ---- */
+const CUT='Turned off because the last session crashed. Pick another value.',NOT_NOW='Unavailable in this session; keeping stock.',SOON='Applies automatically once in-game.',NO_GEN='Only active in 30 to 60 mode.',REOPEN='Close and reopen the game.',AT_OPEN='Takes effect when you launch the game.';
+const wait=()=>!has('fg')?NO_GEN:S.best&&S.best.reopen?REOPEN:SOON;
+function viewTxt(){
+  if(has('view_pct')===100)return '';
+  return !on()?(has('fg')?AT_OPEN:NO_GEN):({1:wait(),2:'Applying.',4:'Applying.',5:'Applied.',6:NOT_NOW,7:CUT})[S.view&&S.view.state]||wait();
+}
+const TINT0={img_bands:0,img_light:100,img_color:100,img_warm:50};
+const tintShow=()=>!!(S&&S.tint)&&(!!S.tint.seen||Object.keys(TINT0).some(k=>has(k)!==TINT0[k]));
+const tintTxt=k=>()=>has(k)===TINT0[k]?'':!has('fg')?NO_GEN:!on()?AT_OPEN:({closed:wait(),reopen:REOPEN,off:wait(),ring:wait(),looking:'Applying.',on:'Applied.',failed:NOT_NOW,held:CUT})[S.tint&&S.tint.state]||'';
+const tintSet=k=>v=>save({img_look:0,[k]:v});
+function renderTxt(){
+  const r=S.render;if(!r)return '';
+  if(r.fell&&r.state!==1&&r.state!==2)return CUT;
+  if(!on())return has('res_pct')?AT_OPEN:'';
+  if((r.want||1440)!==(r.h||(r.state===1||r.state===2?r.want:0)||1440))return r.state===5?NOT_NOW:REOPEN;
+  return has('res_pct')?'Applied.':'';
+}
+
+/* ---- EVERY OPTION OF THE PAGE ---- */
+const OPTIONS=[
+  {show:1,in:'juego',k:'pace',l:'Frame Rate',s:()=>val(pace().s)+(!has('fg')&&Object.keys(TINT0).some(k=>has(k)!==TINT0[k])?' Your dark-band and color tweaks are inactive in this mode.':''),v:()=>PACE.filter(x=>x.show||x.id===paceId()).map(x=>[x.id,x.l,val(x.d)]),def:1,keys:['fg','fps'],cur:paceId,set:v=>save(Object.assign({},PACE.find(x=>x.id===v).ch)),a:paceTxt},
+  {show:1,in:'juego',k:'reflex',l:'Input Lag',s:()=>has('reflex')?'Measured: 92 to 100 ms controller-to-display.':'Measured: 131 to 135 ms controller-to-display.',def:1,no:()=>has('fg')?'':'Only active in 30 to 60 mode.',v:[
+    [1,'Low','92 to 100 ms. Recommended'],
+    [0,'Normal','131 to 135 ms, stock game behavior']
+  ]},
+
+  {get show(){return !!(S&&S.render);},in:'imagen',k:'res_pct',l:'Internal Resolution',s:'Lower is softer but lighter on the GPU.',a:renderTxt,v:[[0,'Original','1440p, sharpest'],[58,'1260p'],[55,'1188p'],[52,'1116p'],[50,'1080p','Lightest']]},
+  {get show(){return !!(S&&S.view);},in:'imagen',k:'view_pct',l:'Field of View',s:'Higher values widen your view to the sides. Applies once in-game.',a:viewTxt,rng:[80,140,5],unit:'%',def:100},
+  {get show(){return tintShow();},in:'color',k:'img_bands',l:'Dark Bands',s:'Removes the top and bottom screen darkening.',a:tintTxt('img_bands'),v:[[0,'Original','Stock game bands'],[1,'Remove','No top or bottom darkening']],set:tintSet('img_bands')},
+  {get show(){return tintShow();},in:'color',k:'img_light',l:'Brightness',s:'Brighter or darker image.',a:tintTxt('img_light'),rng:[70,150,5],unit:'%',def:100,set:tintSet('img_light')},
+  {get show(){return tintShow();},in:'color',k:'img_color',l:'Saturation',s:'More vivid or more muted colors.',a:tintTxt('img_color'),rng:[0,150,5],unit:'%',def:100,set:tintSet('img_color')},
+  {get show(){return tintShow();},in:'color',k:'img_warm',l:'Warmth',s:'Left is cooler, right is warmer.',a:tintTxt('img_warm'),rng:[0,100,5],unit:' / 100',def:50,set:tintSet('img_warm')},
+
+  {show:1,in:'graficos',k:'low_shadows',l:'Shadows',s:()=>['Stock game shadows.','Lower sun shadow resolution.','Lower resolution with sharper edges.','Lightest. Sunlit interiors may show light streaks.','Sun shadows stay stock.'][has('low_shadows')],
+   v:[[0,'Original','Stock game shadows'],[4,'No Ray-Traced Shadows','Sun shadows stay stock'],[1,'Low','Lower sun shadow resolution'],[2,'Very Low','Also uses harder shadow edges'],[3,'Minimum','Lightest. Sunlit interiors may show light streaks']]},
+  {show:0,in:'graficos',k:'low_volumetric',l:'Clouds & Fog',s:()=>has('low_volumetric')?'Lower volumetric detail.':'Stock game volumetrics.',v:[[0,'Original','Stock game volumetrics'],[1,'Light','Lower cloud, fog, and god-ray detail']]},
+  {show:0,in:'graficos',k:'low_bvh',l:'Ray Tracing',s:()=>has('low_bvh')?'Lighter RT lighting and reflections.':'Stock RT lighting and reflections.',v:[[0,'Original','Stock ray tracing'],[1,'Light','Lighter RT lighting and reflections']]},
+  {show:1,in:'graficos',k:'lod_scale',l:'Draw Distance',s:()=>has('lod_scale')?'Distant details pop in closer.':'How far world detail renders.',v:[[0,'Original','Stock draw distance'],[100,'100%'],[90,'90%'],[80,'80%'],[70,'70%'],[60,'60%','Distant details pop in closer']]},
+
+  {show:1,in:'sistema',k:'tv_msgs',l:'TV Notifications',s:()=>['Only on errors or crashes.','Failures and controller shortcuts only.','One notification for every change.'][has('tv_msgs')],v:[[2,'All','One notification for every change'],[1,'Important Only','Failures and controller shortcuts'],[0,'None','Errors and warnings only']],def:2},
+  {show:1,in:'sistema',k:'shortcuts',l:'Controller Shortcuts',s:'Turn off when entering cheat codes on the in-game phone.',on:['On','Off'],def:1}
+];
+const PICTURE=['imagen','color','graficos'];
+const ALWAYS=/^fg_(copy|climb|shaders|image|queue|tune|ui)$/;
+const keys=o=>o.keys||[o.k],cur=o=>o.cur?o.cur():has(o.k),isDef=o=>cur(o)===(o.def||0);
+
+/* ---- network ---- */
+let tt;
+function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||2600);}
+async function post(path,obj){
+  const r=await fetch(path,{method:'POST',body:Object.entries(obj).map(([k,v])=>k+'='+v).join('&')});
+  if(!r.ok)throw new Error(r.status);
+  return r;
+}
+const sent={},failed={};
+const NOT_SAVED='Not saved: console did not respond. Please try again.';
+function sending(l,go){l.forEach(k=>{if(go){sent[k]=(sent[k]||0)+1;delete failed[k];}else if(!--sent[k])delete sent[k];});stamps();}
+async function save(ch,msg){
+  const old={},l=Object.keys(ch);l.forEach(k=>{old[k]=cfg[k];});
+  if('fg' in ch)samples.length=0;
+  Object.assign(cfg,ch);saving++;render();sending(l,1);
+  try{await post('/api/config',ch);if(msg)toast(msg);}
+  catch(e){l.forEach(k=>{if(cfg[k]===ch[k])cfg[k]=old[k];failed[k]=1;});toast(NOT_SAVED,5000);}
+  finally{saving--;await poll();sending(l,0);render();}
+}
+async function ask(ch,ok){try{await post('/api/config',ch);await poll();toast(ok());}catch(e){toast(NOT_SAVED,5000);}}
+
+/* ---- verified status per row ---- */
+const plain=t=>t.replace(/^(Applied: |Saved\. |Not applied\. )/,'').replace(/ViceTuner/g,'ViceLua Tuner').replace(/^./,c=>c.toUpperCase());
+function stamp(o){
+  const l=keys(o),s=S&&S.say&&S.say.set,no=s&&l.map(k=>s[k]).find(x=>x&&x[0]===8);
+  if(l.some(k=>sent[k]))return ['Sending to console...',''];
+  if(l.some(k=>failed[k]))return [NOT_SAVED,'no'];
+  if(lost>2)return ['Disconnected: current state unknown.',''];
+  if(o.no&&o.no())return ['',''];
+  if(no)return ['Not applied. '+plain(no[2]),'no'];
+  if(o.a){const t=o.a();return [t,t===CUT||t===NOT_NOW?'no':''];}
+  const x=s&&s[o.k];if(!x)return ['',''];
+  const v=x[0],his=x[3];
+  return [v===7?plain(x[2]):!his?'':v<2?'Applying...':v===2?'Saved. '+plain(x[2]):v===6?AT_OPEN:'Applied.',''];
+}
+function stamps(){
+  document.querySelectorAll('[data-k]').forEach(r=>{
+    const o=OPTIONS.find(x=>x.k===r.dataset.k),a=r.querySelector('.ans'),s=r.querySelector('.sen'),[t,c]=stamp(o),w=sentence(o),b=keys(o).some(k=>sent[k]);
+    if(a.textContent!==t)a.textContent=t;a.classList.toggle('no',c==='no');
+    if(s.textContent!==w)s.textContent=w;
+    r.classList.toggle('busy',b);r.setAttribute('aria-busy',b);
+  });
+}
+
+/* ---- rows ---- */
+const sentence=o=>(o.no?o.no():'')||val(o.s)||'';
+function sw(b,yes,words){b.setAttribute('aria-checked',yes?'true':'false');const v=b.querySelector('.val');v.textContent=words[yes?0:1];v.classList.toggle('own',!!yes);}
+const amount=(o,v)=>v===(o.def||0)?'Original':v+(o.unit||'');
+const later={};
+function row(o){
+  const c=cur(o),why=o.no?o.no():'',id='o_'+o.k,r=el('div','opt'+(why?' off':'')),v=val(o.v),a=el(v?'span':'div'),n=el(o.rng?'label':'span','name',o.l),s=el('span','sen',sentence(o)),w=el('span','ans');
+  const set=x=>o.set?o.set(x):save({[o.k]:x});
+  r.dataset.k=o.k;n.id=id;s.id=id+'s';w.id=id+'a';a.append(n,s,w);
+  if(o.rng){
+    const h=el('div','head'),b=el('div','rng'),i=el('input'),x=el('span','val'+(isDef(o)?'':' own'),amount(o,c));
+    Object.assign(i,{type:'range',min:o.rng[0],max:o.rng[1],step:o.rng[2],id:n.htmlFor='r_'+o.k,disabled:!!why});i.value=c;i.dataset.f=id;i.setAttribute('aria-describedby',id+'s '+id+'a');i.setAttribute('aria-valuetext',amount(o,c));
+    i.oninput=()=>{const q=+i.value;x.textContent=amount(o,q);i.setAttribute('aria-valuetext',amount(o,q));clearTimeout(later[o.k]);later[o.k]=setTimeout(()=>set(q),90);};
+    i.onpointerdown=()=>{held=true;};
+    h.append(a,x);b.append(i);r.append(h,b);return r;
+  }
+  if(!v){
+    const h=el('div','head'),b=el('button','sw');b.type='button';b.dataset.f=id;b.setAttribute('role','switch');b.setAttribute('aria-labelledby',id);b.setAttribute('aria-describedby',id+'s '+id+'a');
+    b.append(el('span','val'),el('i'));sw(b,c,o.on);b.disabled=!!why;b.onclick=()=>set(c?0:1);h.append(a,b);r.append(h);return r;
+  }
+  const all=v.some(x=>x[0]===c)?v:v.concat([[c,String(c)]]),is=open===o.k&&!why,h=el('button','head'),x=el('span','val'+(isDef(o)?'':' own'),all.find(q=>q[0]===c)[1]);
+  h.type='button';h.dataset.f=id;x.id=id+'v';h.setAttribute('aria-expanded',is?'true':'false');h.setAttribute('aria-labelledby',id+' '+id+'v');h.setAttribute('aria-describedby',id+'s '+id+'a');h.disabled=!!why;
+  h.onclick=()=>{open=is?'':o.k;render();};h.append(a,x);r.append(h);
+  if(is){
+    r.classList.add('open');
+    const g=el('div');g.setAttribute('role','group');g.setAttribute('aria-labelledby',id);
+    all.forEach(q=>{
+      const b=el('button','pick'),d=el('span'),yes=q[0]===c;b.type='button';b.dataset.f=id+'_'+q[0];b.setAttribute('aria-pressed',yes?'true':'false');
+      d.append(el('b','',q[1]));if(q[2])d.append(q[2]);b.append(d);if(yes)b.append(el('i','','Active'));b.onclick=()=>set(q[0]);g.append(b);
+    });
+    r.append(g);
+  }
+  return r;
+}
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],names=a=>list(a.map(o=>o.l.toLowerCase()));
+function render(){
+  if(!S||held)return;
+  const f=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.f:null;
+  document.querySelectorAll('[data-in]').forEach(b=>{b.textContent='';OPTIONS.forEach(o=>{if(o.in===b.dataset.in&&o.show)b.append(row(o));});if(b.parentNode.tagName!=='SECTION')b.parentNode.hidden=!b.children.length;});
+  const c=OPTIONS.filter(o=>PICTURE.includes(o.in)&&o.show&&!isDef(o));
+  if($('resetYes').hidden)put('origSay',c.length?'Modified from stock: '+names(c)+'.':'Image and graphics are at stock defaults.');
+  stamps();
+  if(f){const b=document.querySelector('[data-f="'+f+'"]');if(b&&b!==document.activeElement)b.focus({preventScroll:true});}
+}
+['pointerup','pointercancel'].forEach(e=>window.addEventListener(e,()=>{if(held){held=false;sig='';}}));
+
+/* ---- live telemetry ---- */
+function measure(){
+  const n=samples.length;if(n<3)return null;
+  const a=samples[0],b=samples[n-1],dt=(b.t-a.t)/1000;
+  if(dt<2)return null;
+  const gen=b.f-a.f,skip=b.s-a.s;
+  return {real:samples.reduce((x,y)=>x+y.r,0)/n,gen:gen/dt,lost:gen+skip>0?skip*100/(gen+skip):0};
+}
+const working=()=>!!has('fg')&&!!(S.fg_reg_state&8)&&!(S.fg_reg_state&128)&&!!S.xom_fg,shownNow=m=>Math.round(m.real+(working()?m.gen:0));
+const lag=()=>{const v=samples.filter(x=>x.l>0);return v.reduce((a,b)=>a+b.l,0)/(v.length||1)/1000;};
+function live(){
+  const o=on(),m=measure(),bad=S.fg_reg_state&128,fg=!!has('fg'),ok=working(),real=m?m.real:S.live_fps,rec=S.rec&&S.rec.on;
+  put('game',(o?'GTA VI is running':'GTA VI is closed')+'.');
+  put('gen','Frame Rate: '+pace().l);
+  $('min').hidden=$('nums').hidden=!o;
+  if(!o)return put('state','Launch the game to see live telemetry here.');
+  put('nShown',m&&real>0?String(shownNow(m)):'–');put('nReal',real>0?String(Math.round(real)):'–');put('nLag',(ok||!fg)&&lag()>0?Math.round(lag())+' ms':'–');
+  const lighter=S.gfx&&S.gfx.gpu_pct>5?' Lowering an option under Graphics can help.':'';
+  put('state',(fg&&bad?'This display format does not support frame generation.':fg&&!ok?'Frame generation activates once the game finishes loading.':fg&&inMenu()?'In a menu or loading screen.':!m||!(real>0)?'Measuring for a few seconds...':
+    (fg||has('fps')===30)&&real<28.5?'Game dropped below 30 FPS here.'+lighter:ok&&m.lost>2?'Some generated frames arrived late.'+lighter:fg||has('fps')===30?'Running smoothly.':'Real game frames only.')+
+    (rec?' '+(rec===2?S.rec.say.split(',')[0]+'.':'Session recording is armed.'):''));
+}
+function chart(){
+  const c=$('chart'),r=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r);}
+  const x=c.getContext('2d'),css=getComputedStyle(document.documentElement),y=ms=>h-Math.min(60,ms)/60*h,em=parseFloat(css.fontSize),p=w-em*2.2;
+  x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.font=em*.8+'px -apple-system,sans-serif';x.lineWidth=1;
+  [[33.3,'30'],[16.7,'60']].forEach(q=>{x.strokeStyle='rgba(192,132,252,.22)';x.beginPath();x.moveTo(0,y(q[0]));x.lineTo(p,y(q[0]));x.stroke();x.fillStyle=css.getPropertyValue('--mut');x.fillText(q[1],p+em*.45,y(q[0])+em*.28);});
+  if(hist.length<2)return;
+  const g=x.createLinearGradient(0,0,p,0);g.addColorStop(0,'#ff3cac');g.addColorStop(.55,'#a855f7');g.addColorStop(1,'#22d3ee');
+  const f=x.createLinearGradient(0,0,0,h);f.addColorStop(0,'rgba(255,60,172,.28)');f.addColorStop(1,'rgba(168,85,247,0)');
+  x.beginPath();
+  hist.forEach((ms,i)=>{const px=(60-hist.length+i)/59*p;i?x.lineTo(px,y(ms)):x.moveTo(px,y(ms));});
+  x.strokeStyle=g;x.lineWidth=2.4;x.lineJoin='round';x.stroke();
+  const lastPx=(60-1)/59*p,firstPx=(60-hist.length)/59*p;
+  x.lineTo(lastPx,h);x.lineTo(firstPx,h);x.closePath();x.fillStyle=f;x.fill();
+}
+
+/* ---- saved graphics ---- */
+const LOW=['low_shadows','low_reflections','low_volumetric','low_bvh','pro_rt_half'];
+const isLow=k=>LOW.includes(k),noLow=()=>save(Object.fromEntries(LOW.map(k=>[k,0])),'Restored stock graphics');
+async function applyGfx(){
+  try{const j=await(await post('/api/apply_gfx',{})).json();toast(j.ok?'Applying graphics settings':on()?'Game is not ready yet. Try again in a moment.':'Game is closed.');if(j.ok)S.gfx_wait=0;notes();}
+  catch(e){toast('Could not apply: console is not responding.');}
+}
+
+/* ---- notices above the menu ---- */
+function notes(){
+  const n=[],b=$('notes'),B=S&&S.best,up=S&&lost<3;
+  if(lost>2)n.push([S?'Console is not responding. Displayed values may be outdated.':'Console is not responding. Check that your PS5 is on and ViceLua Tuner is running.']);
+  if(up){
+    const g=S.gfx||{},at=c=>names(OPTIONS.filter(o=>isLow(o.k)&&g[o.k]===c)),asked=OPTIONS.filter(o=>isLow(o.k)&&has(o.k)&&has('low_ask')>>LOW.indexOf(o.k)&1);
+    if(S.is_pro||(on()&&!S.xom_mode))n.push(['This build is tailored for a Base/Slim PS5 with a retail copy. Some tweaks may not apply here.']);
+    if(S.fg_conflict)n.push(['Another payload is using the hook slot needed by ViceLua Tuner. Disable it and relaunch the game.']);
+    if(S.copy&&S.copy.old)n.push(['The game is still running an older version of ViceLua Tuner. Close and reopen it.']);
+    if(B&&B.reopen)n.push(['For enhanced image quality, close and reopen the game.']);
+    if(B&&(B.fell||(B.here&&!B.on)))n.push([B.fell?plain(B.say):'Basic image mode is active.',['Re-enable Enhanced Image',()=>ask({fg_now:1},()=>'Re-enabled')]]);
+    else if(B&&!B.here&&working())n.push(['Only basic image mode is supported on this display or game build.']);
+    else if(B&&/(session|stutter|close and reopen|crashed)/i.test(B.say))n.push([plain(B.say)]);
+    if(asked.length)n.push(['You have lighter graphics saved ('+names(asked)+'). They reduce visual detail. Which do you want?',['Keep Stock',noLow],['Use Lighter',()=>save({low_ask:0})]]);
+    else if(S.gfx_wait&&g.auto!==1){
+      const no=at(2),acts=[['Apply Now',applyGfx]];if(LOW.some(has))acts.push(['Keep Stock',noLow]);
+      n.push([(g.state===4?'The game rejected your graphics settings':g.auto===2?'The last session crashed after applying graphics tweaks':!no&&at(4)?'The game still holds graphics tweaks you disabled':'Your graphics tweaks are not active yet')+(no?' ('+no+')':'')+'. Apply them once in-game.'].concat(acts));
+    }
+  }
+  const s=JSON.stringify(n.map(x=>x.map(y=>typeof y==='string'?y:y[0])));
+  if(b.dataset.s===s)return;b.dataset.s=s;b.textContent='';
+  n.forEach(([t,...acts])=>{const p=el('div','note'),a=el('div','acts');p.append(el('p','',t));acts.forEach((x,i)=>{const k=el('button','btn'+(i?'':' go'),x[0]);k.type='button';k.onclick=x[1];a.append(k);});if(acts.length)p.append(a);b.append(p);});
+}
+
+function news(x){
+  const t=x[2],o=OPTIONS.find(q=>q.show&&(t.toLowerCase().startsWith(q.l.toLowerCase()+':')||(q.k==='pace'&&/^(Frame rate|Real FPS cap)/i.test(t))||(q.k==='res_pct'&&/^Internal resolution/i.test(t))||(q.k==='lod_scale'&&/^Draw distance/i.test(t))));
+  if(o)toast(o.l+': '+(x[1]===8?'not applied.':x[1]===6?'takes effect on launch.':x[1]===5?'saved.':x[1]===7?'no effect right now.':'applied.'),4000);
+}
+async function poll(){
+  let j;
+  try{const r=await fetch('/api/status');if(!r.ok)throw 0;j=await r.json();lost=0;}
+  catch(e){lost++;if(lost>2){put('game','Disconnected from console.');put('gen','');put('state','Telemetry resumes when console responds.');$('nums').hidden=$('min').hidden=true;samples.length=hist.length=0;if(S)stamps();}notes();return;}
+  const was=S;S=j;$('main').classList.remove('wait');
+  if(was&&was.say&&j.say&&j.say.seq>was.say.seq&&j.say.last.length)news(j.say.last[0]);
+  if(!was||was.pid!==j.pid||j.fg_flips<was.fg_flips||(was.config.fg!==j.config.fg&&!saving))samples.length=0;
+  if(j.game_attached){
+    samples.push({t:performance.now(),f:j.fg_flips,s:j.fg_skips,r:j.live_fps,l:j.fg_lag_us||0});if(samples.length>11)samples.shift();
+    const ms=j.fg_avg_dt_us>0?j.fg_avg_dt_us/1000:(j.live_fps>0?1000/j.live_fps:0);
+    if(ms>0){hist.push(ms);if(hist.length>60)hist.shift();}
+  }else hist.length=0;
+  if(!saving&&!held){
+    cfg=Object.assign({},j.config);
+    const s=JSON.stringify([cfg,j.game_attached,j.hz120,OPTIONS.map(o=>!!o.show)]);
+    if(s!==sig){sig=s;render();}
+  }
+  notes();live();chart();stamps();recUi();
+}
+
+/* ---- recorder ---- */
+function recUi(){
+  const r=S.rec;$('rec').hidden=!r;if(!r)return;
+  put('recSay',r.say?plain(r.say):'Stops automatically when the game closes or after 3 hours.');
+  sw($('recSw'),r.on>0,['On','Off']);$('recMk').hidden=r.on!==2;
+  put('recMkSay','Captures the last 10 seconds.'+(has('shortcuts')?' Also via L1 + R1 + Right.':'')+(r.marks?' '+r.marks+' marked.':''));
+}
+$('recSw').onclick=()=>{const was=S.rec.on>0;ask({fg_record:was?0:1},()=>was?'Recording stopped':S.rec.on===2?'Recording':'Starts on game launch');};
+$('recMark').onclick=async()=>{try{const j=await(await post('/api/marca',{})).json();toast(j.ok?'Moment marked':'Not currently recording.');}catch(e){toast('Not marked: console is not responding.');}await poll();};
+
+/* ---- report & settings ---- */
+const cfgText=()=>Object.entries(cfg).map(([k,v])=>k+'='+v).join('\n');
+async function report(){
+  const g=p=>fetch(p).then(r=>r.text()).catch(()=>'(no data)');
+  const [d,s,l]=await Promise.all([g('/api/diagnostics?dry_run=1'),g('/api/status'),g('/api/log').then(t=>t==='(no data)'?g('/api/log?corto'):t)]);
+  return 'ViceLua Tuner '+(S?S.version:'')+'\n'+$('game').textContent+'\n\n--- config.txt ---\n'+cfgText()+'\n\n--- diagnostics ---\n'+d+'\n\n--- status ---\n'+s+'\n\n--- log ---\n'+l;
+}
+function copy(t,m){
+  const a=el('textarea'),f=document.activeElement;a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();
+  let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+  a.remove();if(f)f.focus({preventScroll:true});toast(ok?m:'Could not copy. Use Download Report.');
+}
+$('copyRep').onclick=async()=>copy(await report(),'Report copied');
+$('dlRep').onclick=async()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([await report()],{type:'text/plain'}));a.download='vicelua-report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);};
+$('copyCfg').onclick=()=>copy(cfgText(),'Settings copied');
+$('doImp').onclick=()=>{
+  const ch={};$('imp').value.split(/\r?\n/).forEach(l=>{const m=l.trim().match(/^([a-z0-9_]+)\s*=\s*([^\s#]+)/i);if(!m||!(m[1] in cfg)||ALWAYS.test(m[1]))return;const v=m[2]==='auto'?0:+m[2];if(!isNaN(v))ch[m[1]]=v;});
+  const n=Object.keys(ch).length;if(n)save(ch,n+(n===1?' setting restored':' settings restored'));else toast('No valid settings found in that text.');
+};
+
+/* ---- reset all ---- */
+function sure(yes){$('resetYes').hidden=$('resetNo').hidden=!yes;$('reset').hidden=yes;if(yes)put('origSay','Image, color, and graphics will return to stock. Frame rate stays at 30 to 60, and notifications and shortcuts stay on.');else render();}
+$('reset').onclick=()=>{if(!S)return;sure(true);$('resetYes').focus();};
+$('resetNo').onclick=()=>{sure(false);$('reset').focus();};
+$('resetYes').onclick=async()=>{
+  const d=Object.assign({low_reflections:0,low_volumetric:0,low_bvh:0,auto_fps:0,dark_edges:0},S.tint!==undefined?{img_look:0}:{},PACE[0].ch);
+  OPTIONS.forEach(o=>{if(!o.keys&&o.k in cfg)d[o.k]=o.def||0;});
+  open='';$('resetYes').disabled=true;await save(d);$('resetYes').disabled=false;sure(false);$('reset').focus();if(!failed.fg)toast('All settings reset to Original');
+};
+
+/* ---- navigation ---- */
+const T=[...document.querySelectorAll('nav button')];
+function go(i,focus){
+  tab=(i+4)%4;T.forEach((b,n)=>{b.setAttribute('aria-selected',n===tab?'true':'false');b.tabIndex=n===tab?0:-1;$('p'+n).hidden=n!==tab;});
+  if(focus)T[tab].focus({preventScroll:true});if(tab===0&&S)chart();
+  const st=document.querySelector('.stick'),y=$('main').getBoundingClientRect().top-(getComputedStyle(st).position==='sticky'?st.offsetHeight:0);if(y<0)window.scrollBy(0,y);
+}
+T.forEach((b,i)=>{b.onclick=()=>go(i);});
+document.addEventListener('keydown',e=>{
+  const a=document.activeElement,k=e.key,nav=T.includes(a);
+  if(k==='PageUp'||k==='PageDown'){e.preventDefault();go(tab+(k==='PageUp'?-1:1),nav);}
+  else if(nav&&(k==='ArrowRight'||k==='ArrowLeft')){e.preventDefault();go(tab+(k==='ArrowLeft'?-1:1),true);}
+  else if(k==='Escape'&&open){const f='o_'+open;open='';render();const b=document.querySelector('[data-f="'+f+'"]');if(b)b.focus();}
+  else if((k==='ArrowDown'||k==='ArrowUp')&&(a.tagName==='BUTTON'||a.tagName==='SUMMARY'||a.type==='range')){
+    const l=[T[tab]].concat([...document.querySelectorAll('main button,main summary,main input,main textarea')].filter(x=>!x.disabled&&x.offsetParent)),n=l[l.indexOf(a)+(k==='ArrowDown'?1:-1)];
+    e.preventDefault();if(n){n.focus({preventScroll:true});if(n!==T[tab])n.scrollIntoView({block:'center'});}
+  }
+});
+if(navigator.getGamepads){let pl=false,pr=false;setInterval(()=>{
+  const p=[...navigator.getGamepads()].find(x=>x&&x.buttons.length>5);if(!p)return;
+  const l=p.buttons[4].pressed,r=p.buttons[5].pressed;if(l&&!r&&!pl)go(tab-1);if(r&&!l&&!pr)go(tab+1);pl=l;pr=r;},80);}
+window.addEventListener('resize',()=>S&&chart());
+go(0);
+(async function loop(){if(!document.hidden||!S)await poll();setTimeout(loop,1000);})();
+</script>
+</body>
+</html>

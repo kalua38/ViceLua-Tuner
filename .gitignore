@@ -1,0 +1,18 @@
+# Generated build artifacts
+src/fg_runtime_blob.h
+src/fg_shader_blob.h
+src/lfc_runtime_blob.h
+src/vt_ui_blob.h
+src/vt_icon_data.h
+src/*.o
+src/*.bin
+src/*.elf
+src/fg_shaderx_blob.h
+src/*.shx
+src/*.sho
+src/*.sum
+
+# macOS & Python
+.DS_Store
+__pycache__/
+*.pyc
