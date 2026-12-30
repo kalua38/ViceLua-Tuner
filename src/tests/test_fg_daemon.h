@@ -1245,6 +1245,7 @@ static void test_fg_daemon(void) {
     FD_RUN(test_fg_final_others, );
     FD_RUN(test_fg_steady, );
     FD_RUN(test_fg_steady_rev, );
+    FD_RUN(test_fg_steady_default, );
     FD_RUN(test_fg_tint_bridge, );
     FD_RUN(test_fg_grab_bridge, );
     FD_RUN(test_fg_rec_bridge, );

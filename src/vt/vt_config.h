@@ -6,7 +6,10 @@
 #include <stdint.h>
 
 #define VT_NAME         "ViceLua Tuner"     /* as the user sees it; the folder on the console keeps the name of the program it comes from */
-#define VT_VERSION      "1.2"
+#define VT_VERSION      "1.2.1"
+#ifndef VT_LAG_DEFAULT
+#define VT_LAG_DEFAULT  1u          /* lag_steady and lag_soft of a console that never chose: fg_steady.h, fg_keep.h */
+#endif
 #define VT_DATA_DIR     "/data/vicetuner"
 #define VT_CONFIG_PATH  "/data/vicetuner/config.txt"
 #define VT_LEGACY_PATH  "/data/gtavi-unlockfps/fps.txt"

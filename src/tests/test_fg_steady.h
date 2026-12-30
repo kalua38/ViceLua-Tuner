@@ -167,7 +167,13 @@ static void sb_open(const char *steady, int first) {
     struct fg_jit60 *t = (struct fg_jit60 *)(void *)(fd_mem + FG_JIT_OFF + FG_JIT60_OFF);
     struct fg_jit *j = (struct fg_jit *)(void *)(fd_mem + FG_JIT_OFF);
     uint32_t s;
-    if (first) ev_his(0u);
+    if (first) {                    /* since 1.2.1 they are on and proven by default: these evenings begin where 1.2 began, with all of them off and nothing proven */
+        ev_his(0u);
+        if (first == 1) {
+            fd_post("lag_steady", "0"); fd_post("lag_soft", "0");
+            assert(!vt_bridge_config()->lag_steady && !vt_bridge_config()->lag_soft && !vt_bridge_config()->lag_ok);
+        }
+    }
     fd_more_rd = sb_rd; fd_more_wr = sb_wrote;
     if (steady) fd_post("lag_steady", steady);
     memset(sb_wr, 0, sizeof(sb_wr)); sb_tail_rd = 0u;
@@ -192,7 +198,7 @@ static void test_fg_steady_bridge(void) {
     if (getenv("SBV")) printf("off: writes %u tail %u bias %d lift %u top %u mark %u set %u\n", sb_writes(), sb_tail_rd, t->bias_us, t->lift_us, j->top[0], c->lag_mark, c->lag_steady);
     assert(!sb_writes() && !sb_tail_rd && t->bias_us == 4300 && !t->lift_us && !j->top[0] && !c->lag_mark);
     assert(sb_has("\"steady\":{\"set\":0,\"in\":0,\"acting\":0,") && sb_has("\"writes\":[0,0,0,0]") && sb_has("\"mark\":0,\"fell\":0}") && !strstr(fd_log, "steady:") && !strstr(fd_log, "lag:"));
-    vt_bridge_poll(0); assert(!sb_file("lag_"));
+    vt_bridge_poll(0); assert(sb_file("lag_steady=0\nlag_soft=0\nlag_stay=0\nlag_mark=0\n") && !sb_file("lag_ok="));       /* since 1.2.1 "off" stands in the file */
     ev_close();
     /* one of the other two rules alone: the same mark, on the disk, and nothing of this rule; switched off by hand: the mark goes */
     fd_post("lag_stay", "1"); sb_open(NULL, 0); fq_play(10u);
@@ -234,7 +240,7 @@ static void test_fg_steady_bridge(void) {
     if (getenv("SBV")) printf("said: %s\n", fd_said);
     assert(!c->lag_steady && !c->lag_soft && !c->lag_stay && !c->lag_mark && !c->fg_fell && !c->fg_odd && c->fg_copy == 4u && c->fg_best);
     assert(strstr(fd_said, "ajustes nuevos de respuesta del mando") && strstr(fd_log, "lag_steady, lag_soft and lag_stay are 0 again") && sb_has("\"mark\":0,\"fell\":1}"));
-    vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && !d.lag_steady && !d.lag_mark && !sb_file("lag_"));
+    vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && !d.lag_steady && !d.lag_soft && !d.lag_mark && !d.lag_ok && sb_file("lag_steady=0\nlag_soft=0\nlag_stay=0\nlag_mark=0\n") && !sb_file("lag_ok="));
     vt_bridge_reload_config();
     /* the console went off with the mark on the disk: the next start of the daemon switches them off */
     sb_open("2", 0); fq_play(20u); assert(c->lag_mark && sb_file("lag_steady=2\n") && sb_file("lag_mark="));
@@ -278,11 +284,14 @@ static void test_fg_steady_bridge(void) {
     assert(sb_has("\"steady\":{\"set\":1,\"in\":1,\"acting\":1,"));
     assert(sb_has("\"mark\":0,"));
     ev_close();
-    /* a second rule switched on in a proven game: all of them are new again; this game was let in without a mark, the next one has it and its own ten minutes */
-    sb_open(NULL, 0); assert(sb_proven); fd_post("lag_soft", "1"); assert(!c->lag_ok); fq_play(5u); assert(!c->lag_mark);
+    /* the third rule switched on in a proven game: all of them are new again; this game was let in without a mark, the next one has it and its own ten minutes.
+     * (Not lag_soft: steady and soft together are what 1.2.1 ships, and that pair is never on trial.) */
+    sb_open(NULL, 0); assert(sb_proven); fd_post("lag_stay", "1"); assert(!c->lag_ok); fq_play(5u); assert(!c->lag_mark);
     ev_close();
     sb_open(NULL, 0); pid = fd_pid; fq_play(10u); assert(!sb_proven && c->lag_mark == pid && !c->lag_ok);
-    fd_post("lag_soft", "0"); fq_play(620u); assert(!c->lag_mark && c->lag_ok == 1u && c->lag_steady == 1u && !c->lag_soft);
+    fd_post("lag_stay", "0"); fq_play(620u); assert(!c->lag_mark && c->lag_ok == 1u && c->lag_steady == 1u && !c->lag_soft && !c->lag_stay);
+    /* and the pair of 1.2.1 itself: switched on by hand, it is proven as soon as the settings are read again, because that is how they are shipped */
+    fd_post("lag_soft", "1"); assert(!c->lag_ok); vt_bridge_poll(0); vt_bridge_reload_config(); c = vt_bridge_config(); assert(c->lag_steady == 1u && c->lag_soft == 1u && c->lag_ok == 1u && !c->lag_mark);
     /* the daemon is started anew in the middle of a game (a new version sent): still proven, still on, and the game after it too */
     fd_st->game_attached = 0; fd_daemon(); c = vt_bridge_config(); assert(c->lag_steady == 1u && c->lag_ok == 1u && !c->lag_mark);
     sb_open(NULL, 0); fq_play(30u); assert(sb_proven && !c->lag_mark && c->lag_ok == 1u && t->lift_us == FG_STEADY_LIFT_US);
@@ -292,7 +301,7 @@ static void test_fg_steady_bridge(void) {
     assert(c->lag_steady == 1u && c->lag_ok == 1u && !c->lag_mark && !strstr(fd_said, "respuesta del mando") && !strstr(fd_said, "input lag") && !strstr(fd_log, "are 0 again"));
     vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && d.lag_steady == 1u && d.lag_ok == 1u && !d.lag_mark && sb_file("lag_mark=0\nlag_ok=1\n"));
     /* all off by hand: no leftover in the file */
-    fd_post("lag_steady", "0"); assert(!c->lag_ok && !c->lag_mark); vt_bridge_poll(0); assert(!sb_file("lag_"));
+    fd_post("lag_steady", "0"); fd_post("lag_soft", "0"); assert(!c->lag_ok && !c->lag_mark); vt_bridge_poll(0); assert(sb_file("lag_steady=0\nlag_soft=0\nlag_stay=0\nlag_mark=0\n") && !sb_file("lag_ok="));
     ev_end();
 }
 /* old file, new file */
@@ -301,19 +310,34 @@ static void test_fg_steady_file(void) {
     char p[160], b[8192];
     FILE *f; size_t n;
     snprintf(p, sizeof(p), "%s.steady", fd_path);
-    vt_config_defaults(&c); assert(!c.lag_steady && !c.lag_soft && !c.lag_stay && !c.lag_mark);
-    assert(vt_config_save(&c, p) == 0); f = fopen(p, "rb"); n = fread(b, 1u, sizeof(b) - 1u, f); fclose(f); b[n] = 0; assert(!strstr(b, "lag_"));     /* the file of 1.1 */
-    assert(vt_config_load(&d, p) == 0 && !d.lag_steady && !d.lag_mark);
-    c.lag_steady = 2u; c.lag_mark = 4711u; assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && d.lag_steady == 2u && d.lag_mark == 4711u && !d.lag_soft && !d.lag_stay);
+    /* 1.2.1: lag_steady and lag_soft are on in a console that never chose, and not on trial; lag_stay stays off */
+    vt_config_defaults(&c); assert(c.lag_steady == 1u && c.lag_soft == 1u && !c.lag_stay && !c.lag_mark && c.lag_ok == 1u);
+    assert(vt_config_save(&c, p) == 0); f = fopen(p, "rb"); n = fread(b, 1u, sizeof(b) - 1u, f); fclose(f); b[n] = 0;
+    assert(strstr(b, "lag_steady=1\nlag_soft=1\nlag_stay=0\nlag_mark=0\nlag_ok=1\n"));
+    assert(vt_config_load(&d, p) == 0 && d.lag_steady == 1u && d.lag_soft == 1u && !d.lag_stay && !d.lag_mark && d.lag_ok == 1u);
+    /* the file of 1.1, and that of 1.2 with all of them off, have none of the lines: the defaults */
+    f = fopen(p, "wb"); fputs("fg=1\nfps=30\n", f); fclose(f);
+    assert(vt_config_load(&d, p) == 0 && d.lag_steady == 1u && d.lag_soft == 1u && !d.lag_stay && !d.lag_mark && d.lag_ok == 1u);
+    /* the file of 1.2 with them on, whether they had come through their ten minutes or not: on, and not on trial */
+    f = fopen(p, "wb"); fputs("lag_steady=1\nlag_soft=1\nlag_stay=0\nlag_mark=0\n", f); fclose(f); assert(vt_config_load(&d, p) == 0 && d.lag_steady == 1u && d.lag_soft == 1u && d.lag_ok == 1u);
+    /* off is off, and stands in the file: a fall or his own choice is not undone by the next start */
+    vt_config_defaults(&c); c.lag_steady = c.lag_soft = 0u; c.lag_ok = 0u;
+    assert(vt_config_save(&c, p) == 0); f = fopen(p, "rb"); n = fread(b, 1u, sizeof(b) - 1u, f); fclose(f); b[n] = 0;
+    assert(strstr(b, "lag_steady=0\nlag_soft=0\nlag_stay=0\nlag_mark=0\n") && !strstr(b, "lag_ok="));
+    assert(vt_config_load(&d, p) == 0 && !d.lag_steady && !d.lag_soft && !d.lag_stay && !d.lag_mark && !d.lag_ok);
+    c.lag_soft = 1u; assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && !d.lag_steady && d.lag_soft == 1u && !d.lag_ok);   /* one of them only, never proven so: new */
+    /* a mark, and the turns */
+    vt_config_defaults(&c); c.lag_soft = 0u; c.lag_steady = 2u; c.lag_mark = 4711u;
+    assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && d.lag_steady == 2u && d.lag_mark == 4711u && !d.lag_soft && !d.lag_stay && !d.lag_ok);
     assert(vt_config_set_kv(&d, "lag_mark", "0") == 0 && d.lag_mark == 4711u);        /* only the file and the daemon */
     c.lag_steady = 0u; c.lag_mark = 0u; c.lag_stay = 1u; assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && d.lag_stay == 1u && !d.lag_steady);
-    /* lag_ok: only 1, only with a rule on, never beside a mark, never from the page; a file of the version before has none, so that one is new once more */
-    vt_config_defaults(&c); assert(!c.lag_ok); c.lag_steady = 1u; c.lag_soft = 1u; c.lag_ok = 1u;
+    /* lag_ok: only 1, only with a rule on, never beside a mark, never from the page; another value for one of them makes them new */
+    vt_config_defaults(&c); assert(c.lag_ok == 1u);
     assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && d.lag_ok == 1u && d.lag_steady == 1u && d.lag_soft == 1u && !d.lag_mark);
     assert(vt_config_set_kv(&d, "lag_ok", "0") == 0 && d.lag_ok == 1u && vt_config_set_kv(&d, "lag_soft", "1") == 0 && d.lag_ok == 1u && vt_config_set_kv(&d, "lag_soft", "2") == 0 && !d.lag_ok);
+    vt_config_defaults(&d); assert(vt_config_set_kv(&d, "lag_stay", "1") == 0 && d.lag_stay == 1u && !d.lag_ok);       /* the third one is new, and with it all three */
     c.lag_mark = 4711u; assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && d.lag_mark == 4711u && !d.lag_ok);
-    c.lag_mark = 0u; c.lag_steady = c.lag_soft = 0u; assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && !d.lag_ok);
-    f = fopen(p, "wb"); fputs("lag_steady=1\nlag_soft=1\nlag_stay=0\nlag_mark=0\n", f); fclose(f); assert(vt_config_load(&d, p) == 0 && d.lag_steady == 1u && !d.lag_ok);
+    c.lag_mark = 0u; c.lag_steady = c.lag_soft = 0u; assert(vt_config_save(&c, p) == 0 && vt_config_load(&d, p) == 0 && !d.lag_ok && !d.lag_steady && !d.lag_soft);
     f = fopen(p, "wb"); fputs("lag_steady=1\nlag_mark=0\nlag_ok=7\n", f); fclose(f); assert(vt_config_load(&d, p) == 0 && !d.lag_ok);
     f = fopen(p, "wb"); fputs("lag_steady=1\nlag_mark=0\nlag_ok=x\n", f); fclose(f); assert(vt_config_load(&d, p) == 0 && !d.lag_ok);
     c.lag_steady = 0u; c.lag_mark = 0u; c.lag_ok = 0u; c.lag_stay = 1u; assert(vt_config_save(&c, p) == 0);
@@ -321,3 +345,21 @@ static void test_fg_steady_file(void) {
     unlink(p);
 }
 static void test_fg_steady(void) { test_fg_steady_rule(); test_fg_steady_turns(); test_fg_steady_file(); test_fg_steady_bridge(); }
+
+/* 1.2.1: a console that never chose (the settings file of 1.1, without one of the lines). Both rules are on, nothing is on trial, nothing is marked, lag_steady acts
+ * in the first game, and a game that ends by itself takes nothing of them away and says nothing about them. */
+static void test_fg_steady_default(void) {
+    struct fg_jit60 *t = (struct fg_jit60 *)(void *)(fd_mem + FG_JIT_OFF + FG_JIT60_OFF);
+    const struct vt_config *c;
+    struct vt_config d;
+    uint32_t w;
+    ev_begin();
+    sb_open(NULL, 2); c = vt_bridge_config();
+    assert(c->lag_steady == 1u && c->lag_soft == 1u && !c->lag_stay && c->lag_ok == 1u && !c->lag_mark && sb_proven);
+    for (w = 0u; w < 60u; w++) { fq_play(1u); assert(!c->lag_mark); }
+    assert(t->lift_us == FG_STEADY_LIFT_US && sb_wr[0] == 1u && sb_has("\"steady\":{\"set\":1,\"in\":1,\"acting\":1,") && sb_has("\"mark\":0,\"fell\":0}") && sb_has("\"soft\":{\"key\":1,"));
+    vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && d.lag_steady == 1u && d.lag_soft == 1u && d.lag_ok == 1u && !d.lag_mark);
+    fd_said[0] = 0; vt_bridge_detach();
+    assert(c->lag_steady == 1u && c->lag_soft == 1u && c->lag_ok == 1u && !c->lag_mark && !strstr(fd_said, "respuesta del mando") && !strstr(fd_log, "are 0 again"));
+    ev_end();
+}

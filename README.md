@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2-d946ef?style=for-the-badge" alt="Version 1.2">
+  <img src="https://img.shields.io/badge/Version-1.2.1-d946ef?style=for-the-badge" alt="Version 1.2.1">
   <img src="https://img.shields.io/badge/PS5_Firmware-14.xx_(Tested_14.42)-7c3aed?style=for-the-badge" alt="PS5 FW 14.xx">
   <img src="https://img.shields.io/badge/Mode-Retail_XOM_(No_Decrypt)-06b6d4?style=for-the-badge" alt="Retail XOM">
   <img src="https://img.shields.io/badge/Game-GTA_VI_01.003.001-f43f5e?style=for-the-badge" alt="GTA VI 01.003.001">
   <img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="GPL-3.0">
 </p>
 
-# ViceLua Tuner (v1.2)
+# ViceLua Tuner (v1.2.1)
 
 **ViceLua Tuner** is an open-source PlayStation 5 payload that brings **smooth, virtually locked 60 FPS GPU Frame Generation**, **low input lag (~87–95 ms)**, **live Field of View (80%–140%)**, and **linear-HDR image tuning** (removing the top/bottom dark vignette bands, plus brightness, saturation, and warmth) to **Grand Theft Auto VI** — running on **100% Retail encrypted (XOM) copies** on Firmware 14.xx with **zero game files modified on disk** and **no ShadowMount+ or decrypted game dump required**.
 
@@ -33,20 +33,20 @@ All numbers below were measured directly on a **PS5 Slim (`CFI-2015`, FW `14.42`
 | Configuration (PS5 Slim, Retail XOM) | Displayed FPS | Real FPS | Measured Input Lag (Pad → Video Out) | GPU-Limited Time | Notes |
 | --- | :---: | :---: | :---: | :---: | --- |
 | **Stock GTA VI (No ViceLua Tuner)** | 30.0 | 30.0 | ~125–135 ms | — | Stock 30 FPS cap & render queue |
-| **ViceLua Tuner v1.2 — 1440p (Stock Graphics)** | **59.9** | ~29.5–29.9 | **~89–95 ms** typical (~100 ms heavy city) | ~15–40% in dense city | Full stock 1440p → 4K HDR visuals, zero downgrades |
+| **ViceLua Tuner v1.2 — 1440p (Stock Graphics)** | **59.9** | ~29.5–29.9 | **~87–95 ms** at a steady 30 (~100–112 ms while the GPU is the limit) | ~15–40% in dense city | Full stock 1440p → 4K HDR visuals, zero downgrades |
 | **ViceLua Tuner v1.2 — 1260p** | **59.9** | ~29.9 | **~88 ms** avg (99 ms max) | **0%** | Massive GPU headroom, ultra-consistent feel |
 | **ViceLua Tuner v1.2 — 1080p** | **59.9** | ~29.9 | **~87 ms** avg (97 ms max) | **0%** | 0 repeated frames, 0 late frames |
 
-*Note: `fg_lag.h` measures pad read to the **real** frame reaching video out. Because the interpolated frame appears **16.7 ms earlier** and already contains 50% of your camera/world motion, perceived motion responsiveness feels ~8–10 ms quicker than the raw real-frame metric.*
+*Note: `fg_lag.h` measures pad read to the **real** frame reaching video out. Because the interpolated frame appears **16.7 ms earlier** and already contains 50% of your camera/world motion, perceived motion responsiveness may feel quicker than the raw real-frame metric (an estimate; that part was not measured). The 1260p and 1080p rows are short samples of 1.5–2 minutes in one heavy area.*
 
 ### My Daily-Driver Settings
 - **Frame Rate:** `30 to 60` *(launch GTA VI with this already selected so memory is reserved at boot)*
-- **Input Lag:** `Low` *(with v1.2's `lag_steady` + `lag_soft` active automatically)*
+- **Input Lag:** `Low` *(`lag_steady` + `lag_soft` are on by default since v1.2.1; in the v1.2 build they were off unless set by hand)*
 - **Internal Resolution:** `Original (1440p)` for maximum sharpness — or `1260p` if you want locked ~88 ms input lag even in the heaviest downtown intersections
 - **Field of View:** `115%`–`120%`
 - **Dark Bands:** `Remove`
 - **Brightness / Saturation / Warmth:** `105%` / `110%` / `50`
-- **Shadows / Draw Distance:** `Original` *(or `Shadows: No Ray-Traced Shadows` for an extra ~8–10 ms latency drop in dense zones while keeping native 1440p)*
+- **Shadows / Draw Distance:** `Original` *(measured standing still in a GPU-limited spot: no shadow level, draw distance 70–90% or FOV 110–120% changed the frame time by more than ±0.7 ms, so they are not a way to lower input lag; internal resolution is)*
 
 ---
 
@@ -63,11 +63,12 @@ Unlike tools that require a decrypted game dump (ShadowMount+) and call `kernel_
    - **Live UI-Layer Masking (`fg_ui`):** Masks the game's own HUD layer so the minimap, reticle, subtitles, and menus stay crisp with zero smearing.
 3. **Dedicated Async GPU Compute Queue (`0x2f`) + v1.2 ASLR Fix:**
    - Routes all Frame Generation compute passes onto an idle PS5 GPU async compute queue (`0x2f` — ~0.00 ms wait, ~1.5 ms GPU execution) so interpolation never stalls behind the next game frame.
-   - On FW 14.xx, ViceLua Tuner enforces a strict 16 MB safety guard around the hypervisor trap window at `0x800000000`. In **v1.2**, if ASLR happens to place `libSceAgcDriver`'s queue table inside that guard window, ViceLua Tuner safely probes queue `0x2f` via GPU clock return words without touching the forbidden window — eliminating the old "restart the game for fast lane" lottery.
+   - On FW 14.xx, ViceLua Tuner enforces a strict 16 MB safety guard around the hypervisor trap window at `0x800000000`. When ASLR places `libSceAgcDriver` inside that guard window (about 3 game starts in 20 on the test console), its queue table cannot be read and v1.1 needed the game to be reopened. Since **v1.2** the queue `0x2f` is then asked anyway, from the memory map alone and with the same ten probe words, without touching the forbidden window. *This path passes the host tests but had not yet been triggered on a real console when this was written; if the TV still says the fast queue did not engage, close and reopen the game.*
 4. **Input Lag Optimization (`fg_jit` + `lag_steady` + `lag_soft`):**
    - **Just-In-Time DualSense Sampling (`fg_jit`):** Measures exact pad-to-VBlank slack on every frame and sleeps *before* `scePadReadState` instead of letting frames sit in a render queue — cutting **~35–45 ms** of input lag below stock 30 FPS.
-   - **v1.2 `lag_steady`:** Eliminates 64-frame (+16.7 ms) VBlank limit poisoning after stretched frames (`lift_us` compensation) and prevents unnecessary stretches at steady 30 FPS.
-   - **v1.2 `lag_soft` (`fg_keep.h`):** Smoothly regulates the CPU-to-GPU command queue in GPU-heavy city zones instead of oscillating, saving ~20+ ms in heavy scenes while improving real frame pacing.
+   - **v1.2 `lag_steady`:** Keeps the pad read from being held 13–16 ms too early for two seconds after every stretched frame (`lift_us`) and prevents unnecessary stretches while the game holds 30 FPS. Measured in alternating one-minute turns: **87 ms median with it, 95 ms without**, with fewer stretches and no extra late frames.
+   - **`fg_keep.h` + v1.2 `lag_soft`:** In GPU-limited zones `fg_keep` shortens the line of frames waiting for the GPU (measured about **20 ms** earlier input there, already in v1.1). `lag_soft` regulates that line smoothly instead of dropping and retaking it: measured over five pairs of heavy play, **113.6 ms vs 116.4 ms**, 25.3 vs 24.4 real FPS, and 3 late frames instead of 14.
+   - Both rules are **on by default since v1.2.1**. They can be set with `lag_steady=0|1` and `lag_soft=0|1` through `POST /api/config`. `lag_stay` exists but stays off: it trades real frames for lag.
 5. **Live Field of View Without `.text` Patches (`vt_camera` / `vt_view.h`):**
    - Copies the camera object's vtable into writable memory and redirects only the FOV getter entry — allowing live `80%–140%` FOV adjustment without modifying a single byte of game code.
 6. **Zero-Dependency Neon Web UI & PS5 Media Tile:**
@@ -103,7 +104,7 @@ Unlike tools that require a decrypted game dump (ShadowMount+) and call `kernel_
 ### Safety & Auto-Recovery
 - **Single unexpected close:** notifies you on next launch without altering your settings.
 - **Two crashes in a row:** automatically falls back to **Basic Mode** (standard 30 → 60 FPS). One click on **Re-enable Enhanced Image** in the Web UI restores full enhancements.
-- **Per-option crash guard:** if the game closes right after enabling FOV, Dark Bands, or custom internal resolution, only that option resets automatically.
+- **Per-option crash guard:** if the game closes right after enabling FOV, Dark Bands, or custom internal resolution, only that option resets automatically. The input-lag pair that ships switched on (`lag_steady` + `lag_soft`) is not on trial. A rule set to another value by hand (`lag_stay=1`, or the measuring mode `2`) is: if the game closes by itself within its first ten minutes of play, the three rules are switched off and the TV says so.
 
 ---
 

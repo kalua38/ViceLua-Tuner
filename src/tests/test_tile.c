@@ -24,7 +24,7 @@ int main(void) {
     /* the system refuses it at every start: three tries, then it is left alone; another picture later has its three again */
     for (int k = 0; k < 2; k++) { assert(vt_mediatile_test_again(p) && vt_mediatile_test_again(p) && !vt_mediatile_test_again(p)); }
     assert(!vt_mediatile_test_again("/no/such/place/t.txt"));
-    assert(!strcmp(VT_NAME, "ViceLua Tuner") && !strcmp(VT_VERSION, "1.2"));
+    assert(!strcmp(VT_NAME, "ViceLua Tuner") && !strcmp(VT_VERSION, "1.2.1"));
     puts("the tile: ok");
     return 0;
 }

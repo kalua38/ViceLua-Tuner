@@ -19,7 +19,9 @@ void vt_config_defaults(struct vt_config *cfg) {
     cfg->gfx_start       = cfg->gfx_start_mark = 0u;
     cfg->view_pct        = 100u;
     cfg->view_look       = cfg->view_mark = 0u;
-    cfg->lag_steady      = cfg->lag_soft = cfg->lag_stay = cfg->lag_mark = cfg->lag_ok = 0u;
+    cfg->lag_steady      = cfg->lag_soft = VT_LAG_DEFAULT;       /* 1.2.1: on unless he says otherwise. Until then only a console that had them saved used them */
+    cfg->lag_stay        = cfg->lag_mark = 0u;
+    cfg->lag_ok          = VT_LAG_DEFAULT ? 1u : 0u;            /* and not on trial: they came through it on the console they were made on. Another value is new again */
     cfg->refresh_hz      = 0u; /* auto */
     cfg->output_res      = 0u;
     cfg->pro_highres     = 0u;
@@ -511,8 +513,9 @@ int vt_config_save(const struct vt_config *cfg, const char *path) {
         fprintf(f, "gfx_start=%u\ngfx_start_mark=%u\n", cfg->gfx_start, !!cfg->gfx_start_mark);
     if (cfg->view_pct != 100u || cfg->view_look || cfg->view_mark)
         fprintf(f, "view_pct=%u\nview_look=%u\nview_mark=%u\n", cfg->view_pct, cfg->view_look, cfg->view_mark);
-    if (cfg->lag_steady || cfg->lag_soft || cfg->lag_stay || cfg->lag_mark)     /* only then: a file without them is the file of 1.1 */
-        fprintf(f, "lag_steady=%u\nlag_soft=%u\nlag_stay=%u\nlag_mark=%u\n%s", cfg->lag_steady, cfg->lag_soft, cfg->lag_stay, cfg->lag_mark, cfg->lag_ok == 1u && !cfg->lag_mark ? "lag_ok=1\n" : "");
+    /* always, since 1.2.1: they are on by default, so "off" has to stand in the file, or a fall or his own choice would be undone by the next start.
+     * A file without them is one of 1.1 or of 1.2 with all three off: it gets the defaults */
+    fprintf(f, "lag_steady=%u\nlag_soft=%u\nlag_stay=%u\nlag_mark=%u\n%s", cfg->lag_steady, cfg->lag_soft, cfg->lag_stay, cfg->lag_mark, cfg->lag_ok == 1u && !cfg->lag_mark ? "lag_ok=1\n" : "");
     if (cfg->fps_mark)
         fprintf(f, "fps_mark=%u\n", cfg->fps_mark);
     fprintf(f, "render_mark=%u\n", !!cfg->render_mark);
