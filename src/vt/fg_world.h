@@ -3,7 +3,7 @@
  * RAGE keeps a block of 28 bytes in its data (fwTimer; vt_bridge.c finds it for the live FPS number) and fills it in once
  * per frame: its clock, the number of the frame and the step of this frame. fg_clock.h has to guess the step from the
  * motion in the picture (RHO), which takes a steady camera and minutes. This is the number itself. What counts is the raw
- * record of it in the trace, one per frame: tools/lee_traza.py judges it on the computer. The verdict here is only a first
+ * record of it in the trace, one per frame: tools/read_trace.py judges it on the computer. The verdict here is only a first
  * word, and a careful one.
  *
  * Which thread fills it in, and how long before or after the pad read, is NOT known. If that time changes from frame to

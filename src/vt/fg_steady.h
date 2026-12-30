@@ -21,7 +21,7 @@
  * 34.4 ms and more) it lets go of everything, lift_us too (kept there it gave more stretches in the replay), and hands bias_us back at 4 ms, where
  * the runtime keeps it by itself today: else the runtime learns it anew with late images (replay: 1.2 late per thousand without that, 0.3 to 0.9 with).
  *
- * The numbers come from the replay of the console's own frames (pruebas-fg/estudio-retraso-20261229, jit/replay.c with this very header). No access
+ * The numbers come from the replay of the console's own frames (research/lag-study-20261229 in the workspace, jit/replay.c with this very header). No access
  * to the game here: all of it runs in the tests. */
 #ifndef FG_STEADY_H
 #define FG_STEADY_H

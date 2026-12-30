@@ -372,7 +372,7 @@ static void t_loading(void) {                   /* 5: loading for minutes: 12 by
     assert(M.state == VM_WATCH && zeros() == npermit);
     vm_want(&M, VM_WANT_NOTHING, 3, T); turns(200u);
     assert(same() == npermit);
-    /* nothing there at first ("Quitar" stays on), and the game loads it later in the same place */
+    /* nothing there at first ("Remove" stays on), and the game loads it later in the same place */
     game_at(1, ROW, 900u, LIST_AT, -9, -9, 7u);
     begin(VM_WANT_OFF); until(VM_NONE, 400000u);
     add(612u, 1, VM_SIG[0].it, 11, 1);
@@ -433,7 +433,7 @@ static void t_status(void) {                    /* 8: found and changed are two 
     vm_want(&M, VM_WANT_OFF, VM_KIND_E, T); turns(300u);
     assert(zeros() == 2 && M.hit[0].ours + M.hit[1].ours == 1);
     vm_want(&M, VM_WANT_NOTHING, 3, T); turns(300u); assert(same() == npermit);
-    /* the quiet search saw only the edges: "Quitar" does not call that done, it searches */
+    /* the quiet search saw only the edges: "Remove" does not call that done, it searches */
     game_at(1, ROW, 900u, LIST_AT, -9, 40, 5u);
     begin(VM_WANT_LOOK); until(VM_LOOKED, 20000u);
     vm_want(&M, VM_WANT_OFF, VM_KIND_V, T); until(VM_NONE, 20000u);

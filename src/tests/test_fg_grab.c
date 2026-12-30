@@ -59,7 +59,7 @@ int main(int argc, char **argv) {
         gg_menu = i % 5u == 0u;
         s = fg_grab_shoot(&g, &GG_IO, 7u, &GG_TO, &gg_sh, fopen(path, "wb"));
         assert(s == (gg_menu ? FG_GRAB_GAVE_UP : FG_GRAB_HOLD));
-        if (s == FG_GRAB_HOLD) fg_grab_drop(&g, &GG_IO, FG_GRAB_W_DROPPED, 1);        /* "Apagar" */
+        if (s == FG_GRAB_HOLD) fg_grab_drop(&g, &GG_IO, FG_GRAB_W_DROPPED, 1);        /* "Turn off" */
         gg_same_as_before();
     }
     /* too big, no program, other packets, a key that says no already: not one write */

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Reads the trace of fg_measure=1 (http://<PS5-IP>:6160/api/trace) on a computer.
 
-  python3 lee_traza.py traza.bin                    table per minute, freezes ('parones') and the clock of the game
-  python3 lee_traza.py traza.bin --cuadros c.csv    every frame with its times, us
-  python3 lee_traza.py traza.bin --simulador s.txt  stage times per frame, for the pacing simulator
-  python3 lee_traza.py traza.bin --pasos p.csv      the game's own step, every record as it was read (nothing moved or judged)
-  python3 lee_traza.py traza.bin --vecinos          what lies around the game's clock in its memory
-  python3 lee_traza.py traza.bin --pases g.csv      where every long pass lost its time (and one in eight of the others)
-  options: --sesion N (default: the last one, 0 = all), --desde S --hasta S (seconds of the session)
+  python3 read_trace.py trace.bin                    table per minute, freezes and the clock of the game
+  python3 read_trace.py trace.bin --frames c.csv     every frame with its times, us
+  python3 read_trace.py trace.bin --simulator s.txt  stage times per frame, for the pacing simulator
+  python3 read_trace.py trace.bin --steps p.csv      the game's own step, every record as it was read (nothing moved or judged)
+  python3 read_trace.py trace.bin --neighbours       what lies around the game's clock in its memory
+  python3 read_trace.py trace.bin --passes g.csv     where every long pass lost its time (and one in eight of the others)
+  options: --session N (default: the last one, 0 = all), --from S --to S (seconds of the session)
 
 Only the standard library and numpy. The format of the file is described in src/vt/fg_trace.h."""
 import argparse, struct, sys
@@ -23,15 +23,15 @@ CLOCKS = ['after', 'before', 'smooth3', 'smooth3_before', 'smooth5', 'smooth5_be
 OWN = 'game'                    # the step the game itself wrote down (records T)
 FITS = 250.                     # us between the steps and a clock, on average, at most for a name; fg_world.h says why
 MORE = ['vblanks', 'vblanks_before', 'flip', 'flip_before']      # the page has no name for these: it says that none fits
-CLOCK_ES = dict(after='tiempo real', before='tiempo real (antes)', smooth3='media de 3', smooth3_before='media de 3 (antes)', smooth5='media de 5',
-                smooth5_before='media de 5 (antes)', equal='pasos iguales', late='un cuadro tarde', vblanks='refrescos enteros', vblanks_before='refrescos enteros (antes)',
-                flip='ultima imagen', flip_before='ultima imagen (antes)', game='su propio paso')
+CLOCK_NAME = dict(after='real time', before='real time (before)', smooth3='mean of 3', smooth3_before='mean of 3 (before)', smooth5='mean of 5',
+                  smooth5_before='mean of 5 (before)', equal='equal steps', late='one frame late', vblanks='whole refreshes', vblanks_before='whole refreshes (before)',
+                  flip='last image', flip_before='last image (before)', game='its own step')
 FAMILY = dict(after=1, before=1, smooth3=2, smooth3_before=2, smooth5=2, smooth5_before=2, equal=3, late=4, vblanks=5, vblanks_before=5, flip=6, flip_before=6)
-WHY_NOT = dict(few='sin datos: hacen falta 60 parejas, y fg_shaders con el 1 y sin el 16',
-               calm='aun no se sabe: faltan cuadros parejos (una zona tranquila) para ver cuanto ruido tiene la medida',
-               none='ninguno encaja, o hay demasiado ruido',
-               loose='aun no se sabe: la medida no da senales de seguir al juego, y asi "pasos iguales" no significa nada',
-               unsure='aun no se sabe: hay dos que encajan casi igual')
+WHY_NOT = dict(few='no data: it takes 60 pairs, and fg_shaders with the 1 and without the 16',
+               calm='not known yet: even frames are missing (a calm zone) to see how much noise the measurement has',
+               none='none fits, or there is too much noise',
+               loose='not known yet: the measurement shows no sign of following the game, and then "equal steps" means nothing',
+               unsure='not known yet: two of them fit nearly as well')
 STILL = 6                       # vblanks: an image that stands for so long (100 ms) is a freeze and not a repeat
 
 F_DT = [('ix', 'i8'), ('rel', 'f8'), ('wait', 'f8'), ('sub', 'f8'), ('gate', 'f8'), ('done', 'f8'), ('slack', 'f8'), ('lag', 'f8'), ('pass', 'f8'),
@@ -40,7 +40,7 @@ F_DT = [('ix', 'i8'), ('rel', 'f8'), ('wait', 'f8'), ('sub', 'f8'), ('gate', 'f8
 S_DT = [('t', 'f8'), ('n', 'i4'), ('vb', 'i4'), ('buf', 'u1'), ('arg', 'u1'), ('part', 'i4')]       # buf 255: from a mark, see read()
 T_DT = [('n', 'i8'), ('ix', 'i8'), ('step', 'f8'), ('clk', 'f8'), ('since', 'u1'), ('miss', '?'), ('floor', '?'), ('old', '?'), ('part', 'i4')]
 G_DT = [('t', 'f8'), ('why', 'u1'), ('queue', 'u1'), ('label', 'i4'), ('before', 'f8'), ('held', 'f8'), ('run', 'f8'), ('unseen', 'f8'), ('ok', 'u1')]
-G_WHY = ['normal', 'enviado tarde (imagen aun en pantalla)', 'en espera antes de empezar', 'lento en la GPU', 'terminado a tiempo, visto tarde', 'abandonado']
+G_WHY = ['normal', 'sent late (image still on the screen)', 'held before it began', 'slow on the GPU', 'done in time, seen late', 'given up']
 P_DT = [('ix', 'i8'), ('kind', 'u1'), ('new', '?'), ('hist', '?'), ('b', '?'), ('took', 'f8')]
 
 
@@ -284,10 +284,10 @@ def lag_lines(s, out=sys.stdout):
     """One line per stretch with the same settings, and the comparison. Returns the stretches."""
     L = lags(s)
     if not len(L) or not s.sets:
-        print('retraso del mando: no se pudo medir por las imagenes de la pantalla', file=out)
+        print('lag of the pad: it could not be measured by the images on the screen', file=out)
         return []
     F, S = s.F, s.S
-    name = lambda v: ('sin cuadros generados' if not v['fg'] else {3: 'Motion x2', 1: 'Suave x2', 0: 'Baja latencia x2'}.get(v['mode'], 'otro modo'))
+    name = lambda v: ('no generated frames' if not v['fg'] else {3: 'Motion 2x', 1: 'Smooth 2x', 0: 'Low-Latency 2x'}.get(v['mode'], 'another mode'))
     gen = lambda v: 0 if not v['fg'] else 1 if v['mode'] else 2       # 2: Low latency generates images too, but it is not what is compared
     same = lambda v: (gen(v), v['mode'], v['reflex'], v['copy'])
     t0, last = F['rel'][0], max(F['rel'][-1], S['t'][-1])
@@ -301,8 +301,8 @@ def lag_lines(s, out=sys.stdout):
             cut_[-1][1] = end
         else:
             cut_.append([max(t, t0), end, v])
-    print("\nretraso, de la lectura del mando a la imagen real en la pantalla (medido igual con y sin cuadros generados; sin la tele):", file=out)
-    print(f"{'desde':>7}{'dura':>7}  {'':24}{'reales/s':>9}{'imagenes/s':>11}{'media':>9}{'8 de cada 10':>16}", file=out)
+    print("\nlag, from the pad read to the real image on the screen (measured the same way with and without generated frames; without the TV):", file=out)
+    print(f"{'from':>7}{'lasts':>7}  {'':24}{'real/s':>9}{'images/s':>11}{'mean':>9}{'8 in 10':>16}", file=out)
     for a, b, v in cut_:
         a += SETTLE
         l = L[(L['t'] >= a) & (L['t'] < b)]
@@ -317,16 +317,16 @@ def lag_lines(s, out=sys.stdout):
         few = len(l) < .9 * real
         rows.append((gen(v), v, len(l), l['lag'].mean() / 1000, sure and not few))
         print(f"{(a - t0) / 1e6:6.0f}s{(b - a) / 1e6:6.0f}s  {name(v):24}{1e6 / dt[dt < 250000].mean():9.1f}{S['n'][w].sum() / vb if vb else float('nan'):11.1f}{l['lag'].mean() / 1000:6.1f} ms"
-              f"{np.percentile(l['lag'], 10) / 1000:8.0f} a {np.percentile(l['lag'], 90) / 1000:.0f} ms" + ('' if sure else '   dudoso: las cuentas del juego cambiaron en medio') + (f'   dudoso: solo se vieron {len(l)} de {real} cuadros' if few else ''), file=out)
+              f"{np.percentile(l['lag'], 10) / 1000:8.0f} to {np.percentile(l['lag'], 90) / 1000:.0f} ms" + ('' if sure else '   doubtful: the counts of the game changed in the middle') + (f'   doubtful: only {len(l)} of {real} frames were seen' if few else ''), file=out)
     mean = lambda on: (lambda r: sum(x[2] * x[3] for x in r) / sum(x[2] for x in r) if r else None)([x for x in rows if x[0] == on and x[4]])
     on, off = mean(1), mean(0)
     if on is not None and off is not None:
-        print(f"  con cuadros generados {on:.1f} ms, sin ellos {off:.1f} ms: {abs(on - off):.1f} ms {'mas' if on > off else 'menos'} con ellos. "
-              "La imagen generada ensena la mitad de cada cuadro 16.7 ms antes que la real", file=out)
+        print(f"  with generated frames {on:.1f} ms, without them {off:.1f} ms: {abs(on - off):.1f} ms {'more' if on > off else 'less'} with them. "
+              "The generated image shows half of every frame 16.7 ms before the real one", file=out)
     elif on is not None:
-        print("  falta un rato sin cuadros generados (L1 + R1 + abajo, 2 segundos) en el mismo sitio para poder comparar", file=out)
+        print("  a while without generated frames (L1 + R1 + down, 2 seconds) in the same place is missing, so nothing can be compared", file=out)
     if len(follow) > 1:
-        print("  segun fg_follow: " + ', '.join(f"{k}: {np.concatenate(v).mean() / 1000:.1f} ms ({sum(map(len, v))} cuadros)" for k, v in sorted(follow.items()) if sum(map(len, v)) >= 60), file=out)
+        print("  by fg_follow: " + ', '.join(f"{k}: {np.concatenate(v).mean() / 1000:.1f} ms ({sum(map(len, v))} frames)" for k, v in sorted(follow.items()) if sum(map(len, v)) >= 60), file=out)
     return rows
 
 
@@ -432,12 +432,12 @@ def shown_by(F, g):
 def around(s, out=sys.stdout):
     """What lies around the block of the clock: other clocks of the same make, and every number that goes with the step."""
     if not s.W:
-        print('la traza no guarda lo que rodea al reloj', file=out)
+        print('the trace does not hold what lies around the clock', file=out)
         return []
     found = []
     w = [np.frombuffer(x[3], '<u4') for x in s.W]
     f = [np.frombuffer(x[3], '<f4') for x in s.W]
-    print(f"alrededor del reloj del juego ({len(w)} fotos de 512 bytes; paso mas pequeno que permite: {s.W[-1][2][1] * 1000:.2f} ms, y el numero de antes: {s.W[-1][2][0] * 1000:.2f} ms)", file=out)
+    print(f"around the clock of the game ({len(w)} pictures of 512 bytes; the smallest step it allows: {s.W[-1][2][1] * 1000:.2f} ms, and the number before it: {s.W[-1][2][0] * 1000:.2f} ms)", file=out)
     own_ = np.array([x[64 + 3] for x in f], 'f8')
     for i in range(128 - 6):
         ok = sum(bool(0 < x[i + 3] < 1 and abs(x[i + 3] * x[i + 5] - 1) < 1e-3 and 0 <= x[i + 6] < 1.001 and y[i + 1] and int(y[i]) - int(y[i + 2]) - int(y[i + 4]) in (-1, 0, 1, 2))
@@ -447,7 +447,7 @@ def around(s, out=sys.stdout):
             with np.errstate(all='ignore'):
                 q = d / own_
             found.append(i * 4 - 256)
-            print(f"  {i * 4 - 256:+5d}: otro reloj igual" + (' (este)' if i == 64 else '') + f", paso {np.median(d) * 1000:.2f} ms, respecto a este {np.nanmin(q):.3f} a {np.nanmax(q):.3f}", file=out)
+            print(f"  {i * 4 - 256:+5d}: another clock like it" + (' (this one)' if i == 64 else '') + f", step {np.median(d) * 1000:.2f} ms, against this one {np.nanmin(q):.3f} to {np.nanmax(q):.3f}", file=out)
     for i in range(128):
         d = np.array([x[i] for x in f], 'f8')
         with np.errstate(all='ignore'):
@@ -455,7 +455,7 @@ def around(s, out=sys.stdout):
                 continue
             c = np.corrcoef(d, own_)[0, 1]
         if abs(c) > .9:
-            print(f"  {i * 4 - 256:+5d}: un numero que va con el paso, {np.median(d):.5g} (relacion {c:+.2f})", file=out)
+            print(f"  {i * 4 - 256:+5d}: a number that goes with the step, {np.median(d):.5g} (correlation {c:+.2f})", file=out)
     return found
 
 
@@ -574,26 +574,26 @@ def own_lines(s, own_, out):
     g, kind, err, nxt, n, side, near, jump = own_
     F, T = s.F, s.T
     st = steps(F)
-    moved = f', con las cuentas de cuadros movidas {side:+d}' if side else ', con las cuentas de cuadros como se vieron'
+    moved = f', with the counts of frames moved {side:+d}' if side else ', with the counts of frames as they were seen'
     if kind:
-        print(f"reloj del juego, leido de su memoria: {CLOCK_ES[kind]}{moved} ({n} cuadros, se aparta {err / 1000:.2f} ms de media; la siguiente respuesta, {nxt / 1000:.2f} ms)", file=out)
+        print(f"clock of the game, read from its memory: {CLOCK_NAME[kind]}{moved} ({n} frames, {err / 1000:.2f} ms off on average; the next answer, {nxt / 1000:.2f} ms)", file=out)
     elif near:
-        print(f"reloj del juego, leido de su memoria: no se sabe ({n} cuadros). Lo que menos se aparta es {CLOCK_ES[near]}{moved}: {err / 1000:.2f} ms de media, y la siguiente respuesta {nxt / 1000:.2f} ms. "
-              f"Para darlo por bueno hacen falta {FITS / 1000:.2f} ms o menos sin mover las cuentas, y la siguiente al doble", file=out)
+        print(f"clock of the game, read from its memory: not known ({n} frames). The nearest is {CLOCK_NAME[near]}{moved}: {err / 1000:.2f} ms off on average, and the next answer {nxt / 1000:.2f} ms. "
+              f"To take it for good it needs {FITS / 1000:.2f} ms or less without moving the counts, and the next one twice as far", file=out)
         if n >= 150 and (err > FITS or side):
-            print("  o el juego no lo escribe a la vez que lee el mando, o avanza con otra cosa: con esto no se cambia nada en ViceLua Tuner", file=out)
+            print("  either the game does not write it together with the pad read, or it moves on by something else: nothing in ViceLua Tuner is changed on this", file=out)
     else:
-        print('reloj del juego, leido de su memoria: no se sabe, faltan cuadros', file=out)
+        print('clock of the game, read from its memory: not known, frames are missing', file=out)
     if any(np.isfinite(v) for v in jump.values()):
-        print("  lo que baila el reloj respecto a la lectura del mando (90 % de los cuadros), segun los cuadros que se muevan las cuentas: "
+        print("  how much the clock jumps about against the pad read (90% of the frames), by how many frames the counts are moved: "
               + ', '.join(f'{z:+d}: {v / 1000:.2f} ms' for z, v in jump.items() if np.isfinite(v)), file=out)
     if len(T) >= 100:                           # how often a look came between the two
         off = apart(T)
         early = int((T['n'] - T['ix'] > off).sum())
         late = int((T['old'][1:] & (T['n'][:-1] - T['ix'][1:] < off[1:])).sum())
         ms = late / len(T) * float(np.median(T['since']))
-        print(f"  una mirada vio la lectura del mando y todavia el reloj anterior en {late} de {len(T)} cuadros, y el reloj nuevo antes que la lectura en {early}: "
-              + ('se escribe antes de la lectura o casi a la vez' if late < .05 * len(T) else f'se escribe unos {ms:.0f} ms despues de la lectura, de media' if late < .8 * len(T) else f'se escribe {ms:.0f} ms despues de la lectura, o mas'), file=out)
+        print(f"  a look saw the pad read and still the clock before it in {late} of {len(T)} frames, and the new clock before the read in {early}: "
+              + ('it is written before the read or nearly together with it' if late < .05 * len(T) else f'it is written about {ms:.0f} ms after the read, on average' if late < .8 * len(T) else f'it is written {ms:.0f} ms after the read, or more'), file=out)
     d = g[np.isfinite(g)]
     if len(d) < 30:
         return
@@ -601,20 +601,20 @@ def own_lines(s, own_, out):
     held = np.isfinite(g) & (g < .6 * st['after']) & (g < .6 * st['before'])
     off = (np.diff(T['clk']) - T['step'][1:])[~T['miss'][1:]] if len(T) > 1 else np.zeros(0)
     off = off[np.isfinite(off)]
-    print(f"  paso del mundo: mediana {np.median(d) / 1000:.2f} ms, de {np.percentile(d, 1) / 1000:.1f} a {np.percentile(d, 99) / 1000:.1f} (98 % de los cuadros), el mayor {d.max() / 1000:.1f}, parejo (1 ms) el {even.mean() * 100:.0f} %, "
-          f"de mas de 41,7 ms {(d > 41700).sum() / max(1e-9, d.sum() / 6e7):.0f} por minuto; leidos {len(T)}, saltados {int(T['miss'].sum()) - 1 if len(T) else 0}", file=out)
+    print(f"  step of the world: median {np.median(d) / 1000:.2f} ms, from {np.percentile(d, 1) / 1000:.1f} to {np.percentile(d, 99) / 1000:.1f} (98% of the frames), the longest {d.max() / 1000:.1f}, even (1 ms) in {even.mean() * 100:.0f}%, "
+          f"of more than 41.7 ms {(d > 41700).sum() / max(1e-9, d.sum() / 6e7):.0f} per minute; read {len(T)}, skipped {int(T['miss'].sum()) - 1 if len(T) else 0}", file=out)
     if held.any():
         t = F['rel'][held]
         runs = 1 + int((np.diff(t) > 500000).sum())
-        print(f"  el juego freno su reloj en {int(held.sum())} cuadros, {runs} veces (el primero a los {(t[0] - F['rel'][0]) / 1e6:.0f} s): ahi el mundo va lento de verdad, no es cosa de las imagenes", file=out)
+        print(f"  the game held its clock back in {int(held.sum())} frames, {runs} times (the first at {(t[0] - F['rel'][0]) / 1e6:.0f} s): there the world truly runs slow, it is not a matter of the images", file=out)
     if len(off) and np.percentile(np.abs(off), 95) > 64:
-        print(f"  ojo: el reloj no avanza lo que dice el paso (se aparta {np.median(np.abs(off)) / 1000:.2f} ms): el paso esta suavizado o recortado, y el reloj no", file=out)
+        print(f"  note: the clock does not move on by what the step says ({np.median(np.abs(off)) / 1000:.2f} ms off): the step is smoothed or clipped, and the clock is not", file=out)
     v = shown_by(F, g)
     m = min(v, key=lambda k: v[k][0] if np.isfinite(v[k][0]) else 9.)
     if v[m][1] >= 200:
         rest = min(v[k][0] for k in v if k != m)
-        say = 'no se sabe de que cuadro es cada imagen' + ('' if kind else ', porque no se sabe de cual es cada paso') if not kind or rest < v[m][0] * 1.15 else 'cada imagen es del cuadro que ViceLua Tuner cree' if m == 0 else f'OJO: cada imagen lleva el paso de {abs(m)} cuadro(s) {"despues" if m > 0 else "antes"}: ViceLua Tuner empareja mal'
-        print(f"  {say} ({v[m][1]} parejas, error {v[m][0]:.3f}, el siguiente {rest:.3f})", file=out)
+        say = 'it is not known which frame each image belongs to' + ('' if kind else ', because it is not known which one each step belongs to') if not kind or rest < v[m][0] * 1.15 else 'each image belongs to the frame ViceLua Tuner takes it for' if m == 0 else f'NOTE: each image has the step of {abs(m)} frame(s) {"later" if m > 0 else "earlier"}: ViceLua Tuner pairs them wrongly'
+        print(f"  {say} ({v[m][1]} pairs, error {v[m][0]:.3f}, the next one {rest:.3f})", file=out)
 
 
 # ---- output ---------------------------------------------------------------------------------------------------------
@@ -626,18 +626,18 @@ def med(x):
 def table(s, each=60., out=sys.stdout):
     F, S = s.F, s.S
     if len(F) < 2:
-        print('menos de dos cuadros en esta parte', file=out)
+        print('fewer than two frames in this part', file=out)
         return
     ev, shown, seen = screen(s)
     mem = own(s)
     g, kind = mem[:2]
     mine = np.isfinite(g).sum() > 30
-    names = dict(CLOCK_ES, **({} if kind else {OWN: 'su propio paso (cuadro sin confirmar)'}))
+    names = dict(CLOCK_NAME, **({} if kind else {OWN: 'its own step (frame not confirmed)'}))
     t0 = F['rel'][0]
     end = F['rel'][-1]
-    print(f"{'min':>4}{'reales/s':>9}{'pantalla/s':>11}{'repite':>8}{'parones':>9}{'el mayor':>10}{'rellenos':>9}{'estira':>7}{'tarde':>6}{'retraso':>8}{'pase':>6}{'holgura':>8}{'espera':>7}   "
-          f"saltos de mas de 9 ms por minuto segun el reloj: " + (f"{names[OWN]} / " if mine else '')
-          + f"{CLOCK_ES['after']} / {CLOCK_ES['before']} / {CLOCK_ES['smooth3']} / {CLOCK_ES['equal']}", file=out)
+    print(f"{'min':>4}{'real/s':>9}{'screen/s':>11}{'repeats':>8}{'freezes':>9}{'longest':>10}{'fills':>9}{'strtch':>7}{'late':>6}{'lag':>8}{'pass':>6}{'slack':>8}{'wait':>7}   "
+          f"jumps of more than 9 ms per minute by the clock: " + (f"{names[OWN]} / " if mine else '')
+          + f"{CLOCK_NAME['after']} / {CLOCK_NAME['before']} / {CLOCK_NAME['smooth3']} / {CLOCK_NAME['equal']}", file=out)
     rp, vb = repeats(S)
     fz, ms = frozen(S), still(S) * VBR / 1000
     st_t = stretched(S)
@@ -669,30 +669,30 @@ def table(s, each=60., out=sys.stdout):
     free = np.append(gap >= 28000, False)
     name, sure, n, m, why, more = clock(F, np.array([e[0] for e in ev if e[2] == 'real']))
     got = np.isfinite(F['wait']).mean() * 100
-    print(f"\n{len(F)} cuadros, {s.lost} perdidos | espera propia conocida en el {got:.1f} % | cuadros con su imagen vista en pantalla: "
-          f"{seen.sum() * 100. / max(1, np.isfinite(shown).sum()):.1f} % (el resto, calculada)", file=out)
-    print(f"parones (la misma imagen {STILL * VBR / 1000:.0f} ms o mas; no cuentan en 'repite'): {int(fz.sum())}"
-          + (f", el mayor de {ms[fz].max():.0f} ms, {ms[fz].sum() / 1000:.1f} s en total, {int((S['vb'] - S['n'])[fz].sum())} repeticiones" if fz.any() else ''), file=out)
-    print(f"pases de mas de 6 ms: {int(long_.sum())} | cuadros tarde: {int(F['late'].sum())}, de ellos {int((F['late'] & long_).sum())} con un pase asi | "
-          f"sin cola en la GPU: {free.sum() * 100. / len(F):.0f} % de los cuadros, con {int((F['late'] & free).sum())} tarde", file=out)
+    print(f"\n{len(F)} frames, {s.lost} lost | own wait known in {got:.1f}% | frames whose image was seen on the screen: "
+          f"{seen.sum() * 100. / max(1, np.isfinite(shown).sum()):.1f}% (the rest, reckoned)", file=out)
+    print(f"freezes (the same image for {STILL * VBR / 1000:.0f} ms or more; not counted in 'repeats'): {int(fz.sum())}"
+          + (f", the longest of {ms[fz].max():.0f} ms, {ms[fz].sum() / 1000:.1f} s in all, {int((S['vb'] - S['n'])[fz].sum())} repeats" if fz.any() else ''), file=out)
+    print(f"passes of more than 6 ms: {int(long_.sum())} | late frames: {int(F['late'].sum())}, {int((F['late'] & long_).sum())} of them with such a pass | "
+          f"no queue on the GPU: {free.sum() * 100. / len(F):.0f}% of the frames, with {int((F['late'] & free).sum())} late", file=out)
     lag_lines(s, out)
     print(file=out)
     if any(not v['fg'] for _, v in s.sets):
-        print("en los ratos sin cuadros generados cada imagen sale dos veces: 'repite' y 'pantalla/s' de la tabla cuentan eso tambien", file=out)
+        print("in the stretches without generated frames every image is shown twice: 'repeats' and 'screen/s' of the table count that too", file=out)
     if s.broken:
-        print(f'{s.broken} trozos del archivo no se pudieron leer hasta el final', file=out)
+        print(f'{s.broken} pieces of the file could not be read to their end', file=out)
     if len(s.T):
         own_lines(s, mem, out)
-    print(f"reloj del juego{', por la imagen' if len(s.T) else ''}: {CLOCK_ES[name] if name else WHY_NOT[why]} ({n} parejas" + (f", {sure:.1f} errores tipicos respecto al siguiente, {more['calm']} parejas en calma"
-          + (f" con un ruido de {more['noise']:.3f}" if more['calm'] else '') if m else '') + ')', file=out)
+    print(f"clock of the game{', by the image' if len(s.T) else ''}: {CLOCK_NAME[name] if name else WHY_NOT[why]} ({n} pairs" + (f", {sure:.1f} standard errors from the next one, {more['calm']} calm pairs"
+          + (f" with a noise of {more['noise']:.3f}" if more['calm'] else '') if m else '') + ')', file=out)
     if name == 'late':
-        print("  cuidado: 'un cuadro tarde' tambien sale cuando ViceLua Tuner atribuye cada lectura del mando al cuadro siguiente. No basta para cambiar nada.", file=out)
+        print("  careful: 'one frame late' also comes out when ViceLua Tuner takes every pad read for that of the next frame. It is not enough to change anything.", file=out)
     if m:
-        print('  error medio: ' + ', '.join(f'{CLOCK_ES[c]} {v:.3f}' for c, v in sorted(m.items(), key=lambda z: z[1])), file=out)
+        print('  mean error: ' + ', '.join(f'{CLOCK_NAME[c]} {v:.3f}' for c, v in sorted(m.items(), key=lambda z: z[1])), file=out)
     j = judder(s, ev, -1e18, 1e18, g=g)
     for c in [OWN] + CLOCKS + MORE:
         if c in j and j[c][3]:
-            print(f"  si el juego avanza con {names[c]:25} error por imagen {j[c][0]:5.2f} ms, mas de 4 ms {j[c][1] * 3596. / j[c][3]:5.0f} por minuto, mas de 9 ms {j[c][2] * 3596. / j[c][3]:5.0f}", file=out)
+            print(f"  if the game moves on by {names[c]:25} error per image {j[c][0]:5.2f} ms, more than 4 ms {j[c][1] * 3596. / j[c][3]:5.0f} per minute, more than 9 ms {j[c][2] * 3596. / j[c][3]:5.0f}", file=out)
     return rows
 
 
@@ -752,11 +752,11 @@ def compare(s, out=sys.stdout):
             m = vb[w].sum() / 3596.
             rows.append((*a, m, 1e6 / dt[w].mean(), rep[w].sum() / m, bad[w].sum() / m, (sq[w].sum() / vb[w].sum()) ** .5 / 1000, np.nanmean(np.where(F['sure'][w], F['lag'][w], np.nan)) / 1000))       # without the offset the game's own figure is a whole frame too low
     if len(rows) > 1:
-        print("en las zonas pesadas (el juego tarda mas de 34,6 ms por cuadro), segun lo que estaba puesto en cada momento:", file=out)
-        print(f"{'fg_follow':>11}{'fg_even':>9}{'minutos':>9}{'reales/s':>10}{'repite':>8}{'saltos > 9 ms':>15}{'desigual':>10}{'retraso':>9}", file=out)
+        print("in the heavy zones (the game takes more than 34.6 ms per frame), by what was set at each moment:", file=out)
+        print(f"{'fg_follow':>11}{'fg_even':>9}{'minutes':>9}{'real/s':>10}{'repeats':>8}{'jumps > 9 ms':>15}{'uneven':>10}{'lag':>9}", file=out)
         for x in rows:
             print(f"{x[0]:11d}{x[1]:9d}{x[2]:9.1f}{x[3]:10.2f}{x[4]:8.0f}{x[5]:15.0f}{x[6]:7.2f} ms{x[7]:9.0f}", file=out)
-        print("  repite y saltos, por minuto. Con menos de unos 2 minutos de cada uno manda la carretera, no el ajuste", file=out)
+        print("  repeats and jumps, per minute. With less than about 2 minutes of each the road decides, not the setting", file=out)
     return rows
 
 
@@ -822,7 +822,7 @@ def simulator(s, path):
     waits = st.pop('waits')
     ok = F['lock'] & F['sure'] & np.isfinite(st['u']) & np.isfinite(st['r']) & (st['u'] + st['r'] < 400000)
     if ok.sum() < 50:
-        print('no hay cuadros suficientes para el simulador')
+        print('not enough frames for the simulator')
         return 0
     usual = {k: med(v[ok]) for k, v in st.items()}
     with open(path, 'w') as f:
@@ -831,9 +831,9 @@ def simulator(s, path):
         for i in np.flatnonzero(ok):
             u, r, tail, pas = (st[k][i] if np.isfinite(st[k][i]) else usual[k] for k in ('u', 'r', 'tail', 'pas'))
             f.write('%.0f %.0f %.0f %.0f\n' % (u, r, max(200., tail), min(12000., max(500., pas))))
-    w = {'nothing': (1, 'ningun cuadro anterior'), 'the real frame before': (0, 'que el cuadro anterior este en pantalla'),
-         'the real frame two before': (2, 'que el cuadro de dos antes este en pantalla')}[waits]
-    print(f'al grabar, el juego parece esperar a {w[1]}. Para el simulador: wait={w[0]} split=.5 kick=.5 sfe=.5 g=1000 rep={path}')
+    w = {'nothing': (1, 'no earlier frame'), 'the real frame before': (0, 'the frame before to be on the screen'),
+         'the real frame two before': (2, 'the frame two before to be on the screen')}[waits]
+    print(f'when recording, the game seems to wait for {w[1]}. For the simulator: wait={w[0]} split=.5 kick=.5 sfe=.5 g=1000 rep={path}')
     return int(ok.sum())
 
 
@@ -850,8 +850,8 @@ def frames_csv(s, path):
     rn = rp[rp > 0]
     g, kind = own(s)[:2]
     with open(path, 'w') as f:
-        f.write('cuadro,mando_antes_us,mando_us,espera,ordenes,puerta,pase_empieza,fin_gpu_y_pase,pase,holgura,en_pantalla_us,visto,imagenes_antes,repeticiones,rho,margen,'
-                'tarde,gpu_al_limite,aparte,seguro,' + ('paso_del_juego,' if kind or not len(s.T) else 'paso_del_juego_cuadro_sin_confirmar,') + ','.join(SETS + MORE_SETS) + ',palanca_x,palanca_y,vector_x,vector_y,vector_lejos\n')
+        f.write('frame,pad_before_us,pad_us,wait,commands,gate,pass_begins,gpu_end_and_pass,pass,slack,on_screen_us,seen,images_before,repeats,rho,margin,'
+                'late,gpu_at_limit,aside,sure,' + ('game_step,' if kind or not len(s.T) else 'game_step_frame_not_confirmed,') + ','.join(SETS + MORE_SETS) + ',stick_x,stick_y,vector_x,vector_y,vector_far\n')
         z = lambda v: '' if np.isnan(v) else '%.0f' % v
         prev = np.nan
         for x, t, sn, gs in zip(s.F, shown, seen, g):
@@ -868,7 +868,7 @@ def frames_csv(s, path):
 def steps_csv(s, path):
     rel = {int(x['ix']): x['rel'] for x in s.F}
     with open(path, 'w') as f:
-        f.write('cuadro_del_juego,ultima_lectura_del_mando,mando_us,paso_us,reloj_us,ms_desde_la_mirada_anterior,una_mirada_antes_ya_vio_esa_lectura,faltan_antes\n')
+        f.write('game_frame,last_pad_read,pad_us,step_us,clock_us,ms_since_the_look_before,a_look_before_saw_that_read,missing_before\n')
         for x in s.T:
             f.write(f"{x['n']},{x['ix']},{rel.get(int(x['ix']), float('nan')):.0f},{x['step']:.0f},{x['clk']:.0f},{x['since']},{int(x['old'])},{int(x['miss'])}\n".replace('nan', ''))
     return len(s.T)
@@ -879,36 +879,36 @@ def waits(s, out=sys.stdout):
     G, Q = s.G, s.Q
     if not len(G) and not Q:
         return
-    print("\npases largos (mas de 6 ms), por donde pierden el tiempo:", file=out)
+    print("\nlong passes (more than 6 ms), by where they lose their time:", file=out)
     for q in np.unique(G['queue']):
         g = G[G['queue'] == q]
         n, usual = int((g['why'] > 0).sum()), g[g['why'] == 0]
-        print(f"  cola {q:02x}: {n} largos y unos {len(usual) * 8} normales ({n * 100. / max(1, n + len(usual) * 8):.1f} % largos)"
-              + (f" | los normales: empiezan {np.median(usual['held']) / 1000:.2f} ms despues de enviarse, tardan {np.median(usual['run']) / 1000:.2f} ms en la GPU y se ven "
-                 f"{np.median(usual['unseen']) / 1000:.2f} ms despues" if len(usual) else ''), file=out)
+        print(f"  queue {q:02x}: {n} long ones and about {len(usual) * 8} normal ones ({n * 100. / max(1, n + len(usual) * 8):.1f}% long)"
+              + (f" | the normal ones: they begin {np.median(usual['held']) / 1000:.2f} ms after they are sent, take {np.median(usual['run']) / 1000:.2f} ms on the GPU and are seen "
+                 f"{np.median(usual['unseen']) / 1000:.2f} ms later" if len(usual) else ''), file=out)
         for k in range(1, 6):
             w = g[g['why'] == k]
             if len(w):
                 what = {1: 'before', 2: 'held', 3: 'run', 4: 'unseen', 5: 'held'}[k]
                 v = w[what][np.isfinite(w[what])] / 1000
-                print(f"     {len(w):5d} {G_WHY[k]:42}" + (f"{np.median(v):6.1f} ms (8 de cada 10: {np.percentile(v, 10):.1f} a {np.percentile(v, 90):.1f})" if len(v) else ''), file=out)
+                print(f"     {len(w):5d} {G_WHY[k]:42}" + (f"{np.median(v):6.1f} ms (8 in 10: {np.percentile(v, 10):.1f} to {np.percentile(v, 90):.1f})" if len(v) else ''), file=out)
         w = g[g['why'] == 2]
         if len(w) >= 10:                        # the same two places every time = a certain stage of the game's frame lets go
             c, e = np.histogram(w['label'], bins=np.arange(0, 1025, 8))
             top = np.argsort(c)[::-1][:4]
-            print("     al soltarse, la GPU iba por estos pasos del cuadro siguiente: " + ', '.join(f"{e[i]:.0f}-{e[i] + 7:.0f} ({c[i] * 100. / len(w):.0f} %)" for i in top if c[i] * 20 >= len(w)), file=out)
+            print("     when it was let go, the GPU was at these steps of the next frame: " + ', '.join(f"{e[i]:.0f}-{e[i] + 7:.0f} ({c[i] * 100. / len(w):.0f}%)" for i in top if c[i] * 20 >= len(w)), file=out)
     if len(G) and (G['ok'] == 2).any():
-        print("  cuidado: el reloj de la GPU no va a 100 MHz, los tiempos de arriba no valen", file=out)
+        print("  careful: the clock of the GPU does not run at 100 MHz, the times above are not right", file=out)
     if Q:
         ms = sum(x[2][1] for x in Q)
         total = sum(x[3] for x in Q)
         ours = {}
         for x in Q:
             ours[x[1]] = ours.get(x[1], 0) + x[2][0]
-        print(f"  envios por segundo a cada cola de la GPU ({ms / 1000:.0f} s): " + ', '.join(f"{32 + i:02x}: {total[i] * 1000. / ms:.0f}" for i in np.flatnonzero(total)), file=out)
+        print(f"  submits per second to each queue of the GPU ({ms / 1000:.0f} s): " + ', '.join(f"{32 + i:02x}: {total[i] * 1000. / ms:.0f}" for i in np.flatnonzero(total)), file=out)
         for q, n in sorted(ours.items()):
             rest = sum(x[3][q - 32] - x[2][0] for x in Q if x[1] == q)
-            print(f"  en la cola {q:02x}, la nuestra: {n} envios nuestros y {rest} de otros: " + ('el juego la usa tambien' if rest > n // 10 + 5 else 'nadie mas la usa'), file=out)
+            print(f"  in queue {q:02x}, ours: {n} submits of ours and {rest} of others: " + ('the game uses it too' if rest > n // 10 + 5 else 'nobody else uses it'), file=out)
 
 
 TAIL = 8000.                    # us the GPU still had to do when the last commands of a frame came: from here on it alone sets the pace (FG_SUM_TAIL_US)
@@ -934,18 +934,18 @@ def brakes(s, out=sys.stdout):
     known, low = int(np.isfinite(fps).sum()), use & (fps[sec] < 28.5)
     if known < 30:
         return
-    print(f"\nlo que frena al juego en los segundos con menos de 28,5 cuadros reales ({int((fps < 28.5).sum())} de {known} s):", file=out)
+    print(f"\nwhat holds the game back in the seconds with fewer than 28.5 real frames ({int((fps < 28.5).sum())} of {known} s):", file=out)
     if low.sum() >= 60:
         over = np.maximum(g[low] - 2 * VBR, 0.)
-        for name, w in (('la tarjeta grafica', tail[low] > TAIL), ('las dos casi a la vez', (tail[low] <= TAIL) & (tail[low] > 2000)),
-                        ('nuestra espera de un pase', (tail[low] <= 2000) & (F['gate'][low] > 300)),
-                        ('el procesador o la pantalla', (tail[low] <= 2000) & ~(F['gate'][low] > 300))):
-            print(f"  {name:28}{100 * w.mean():4.0f} % de los cuadros, {100 * over[w].sum() / max(1., over.sum()):3.0f} % del tiempo de mas", file=out)
+        for name, w in (('the graphics card', tail[low] > TAIL), ('both, nearly at once', (tail[low] <= TAIL) & (tail[low] > 2000)),
+                        ('our wait for a pass', (tail[low] <= 2000) & (F['gate'][low] > 300)),
+                        ('the processor or the screen', (tail[low] <= 2000) & ~(F['gate'][low] > 300))):
+            print(f"  {name:28}{100 * w.mean():4.0f}% of the frames, {100 * over[w].sum() / max(1., over.sum()):3.0f}% of the time over", file=out)
     # Two reckonings, and the truth lies between. At most: every frame with more than 4 ms to do takes that much more or less, though never
     # less than two vblanks if it took more. At least: more work only counts where the frame took too long already (the others have time
     # to spare), and less work only where the GPU clearly sets the pace, and no second gets better than two vblanks per frame by it: a
     # frame that made up for the long one before it has nothing to make up for then.
-    print("  si la tarjeta tuviera en cada cuadro (calculado, no medido; lo cierto esta entre los dos valores):", file=out)
+    print("  if the graphics card had in every frame (reckoned, not measured; the truth lies between the two values):", file=out)
     cnt = lambda w: np.bincount(sec[use & w], minlength=size)
     was, there = np.bincount(sec[use], weights=g[use], minlength=size), n >= 15
     say = lambda t: (1e6 * n[there].sum() / t[there].sum(), int((1e6 * n[there] / t[there] < 28.5).sum()))
@@ -953,12 +953,12 @@ def brakes(s, out=sys.stdout):
         most = say(np.bincount(sec[use], weights=np.where(tail > 4000, np.maximum(g + x, np.minimum(g, 2 * VBR)), g)[use], minlength=size))
         least = say(was + x * cnt((tail > TAIL) & (g > 2 * VBR + 500)) if x > 0 else np.maximum(was + x * cnt(tail > TAIL), np.minimum(was, n * 2 * VBR)))
         a, b = sorted((most, least), key=lambda v: v[1])
-        print(f"    {abs(x) / 1000:.2f} ms {'mas ' if x > 0 else 'menos'} de trabajo: {min(a[0], b[0]):.2f} a {max(a[0], b[0]):.2f} reales/s, {a[1]} a {b[1]} s por debajo de 28,5 (ahora {say(was)[0]:.2f} y {say(was)[1]})", file=out)
+        print(f"    {abs(x) / 1000:.2f} ms {'more' if x > 0 else 'less'} work: {min(a[0], b[0]):.2f} to {max(a[0], b[0]):.2f} real/s, {a[1]} to {b[1]} s below 28.5 (now {say(was)[0]:.2f} and {say(was)[1]})", file=out)
 
 
 def passes_csv(s, path):
     with open(path, 'w') as f:
-        f.write('t_us,motivo,cola,paso_del_siguiente,antes_us,espera_us,gpu_us,sin_ver_us,reloj\n')
+        f.write('t_us,why,queue,step_of_the_next,before_us,held_us,gpu_us,unseen_us,clock\n')
         for g in s.G:
             f.write(f"{g['t'] - (s.F['rel'][0] if len(s.F) else 0):.0f},{g['why']},{g['queue']:02x},{g['label']},{g['before']:.0f},{g['held']:.0f},{g['run']:.0f},{g['unseen']:.0f},{g['ok']}\n")
     return len(s.G)
@@ -980,27 +980,27 @@ def cut(s, a, b):
 
 def main():
     import time
-    p = argparse.ArgumentParser(description='Lee la traza de fg_measure=1')
-    p.add_argument('archivo')
-    p.add_argument('--sesion', type=int, help='numero de la lista; sin esto, la ultima; 0 = todas')
-    p.add_argument('--desde', type=float, default=0.)
-    p.add_argument('--hasta', type=float, default=1e9)
-    p.add_argument('--cuadros', metavar='CSV')
-    p.add_argument('--simulador', metavar='TXT')
-    p.add_argument('--pasos', metavar='CSV')
-    p.add_argument('--pases', metavar='CSV')
-    p.add_argument('--vecinos', action='store_true')
+    p = argparse.ArgumentParser(description='Reads the trace of fg_measure=1')
+    p.add_argument('file')
+    p.add_argument('--session', type=int, help='number in the list; without it, the last one; 0 = all')
+    p.add_argument('--from', dest='start', type=float, default=0., metavar='S')
+    p.add_argument('--to', dest='end', type=float, default=1e9, metavar='S')
+    p.add_argument('--frames', metavar='CSV')
+    p.add_argument('--simulator', metavar='TXT')
+    p.add_argument('--steps', metavar='CSV')
+    p.add_argument('--passes', metavar='CSV')
+    p.add_argument('--neighbours', action='store_true')
     a = p.parse_args()
-    with open(a.archivo, 'rb') as f:
+    with open(a.file, 'rb') as f:
         ses = read(f.read())
     if not ses:
-        sys.exit('no hay ninguna partida en este archivo')
+        sys.exit('there is no session in this file')
     for i, s in enumerate(ses, 1):
-        print(f"{i}: {time.strftime('%d/%m %H:%M', time.localtime(s.id))}, {len(s.F)} cuadros, "
-              f"{(s.F['rel'][-1] - s.F['rel'][0]) / 6e7 if len(s.F) else 0:.1f} min, codigo {s.build:08x}")
-    for i in (range(1, len(ses) + 1) if a.sesion == 0 else [a.sesion or len(ses)]):
-        s = cut(ses[i - 1], a.desde, a.hasta)
-        print(f'\npartida {i}')
+        print(f"{i}: {time.strftime('%Y-%m-%d %H:%M', time.localtime(s.id))}, {len(s.F)} frames, "
+              f"{(s.F['rel'][-1] - s.F['rel'][0]) / 6e7 if len(s.F) else 0:.1f} min, build {s.build:08x}")
+    for i in (range(1, len(ses) + 1) if a.session == 0 else [a.session or len(ses)]):
+        s = cut(ses[i - 1], a.start, a.end)
+        print(f'\nsession {i}')
         turns, was = 0, None
         for t, v in s.sets:                     # the daemon takes fg_even and fg_follow out and in to compare: not a line each time
             same = was is not None and all(v[k] == was[k] for k in SETS)
@@ -1008,23 +1008,23 @@ def main():
             if same and len(s.sets) > 8:
                 turns += 1
                 continue
-            print(f"  desde {max(0., t - ses[i - 1].F['rel'][0]) / 1e6 if len(ses[i - 1].F) else 0:.0f} s: " + ' '.join(f'{k}={x}' for k, x in v.items()))
+            print(f"  from {max(0., t - ses[i - 1].F['rel'][0]) / 1e6 if len(ses[i - 1].F) else 0:.0f} s: " + ' '.join(f'{k}={x}' for k, x in v.items()))
         if turns:
-            print(f"  y {turns} veces solo cambio lo que estaba puesto de fg_even o fg_follow")
+            print(f"  and {turns} times only what was set of fg_even or fg_follow changed")
         table(s)
         compare(s)
         waits(s)
         brakes(s)
-        if a.pases:
-            print(f'{passes_csv(s, a.pases)} pases en {a.pases}')
-        if a.pasos:
-            print(f'{steps_csv(s, a.pasos)} pasos del juego en {a.pasos}')
-        if a.vecinos:
+        if a.passes:
+            print(f'{passes_csv(s, a.passes)} passes in {a.passes}')
+        if a.steps:
+            print(f'{steps_csv(s, a.steps)} steps of the game in {a.steps}')
+        if a.neighbours:
             around(s)
-        if a.cuadros:
-            print(f'{frames_csv(s, a.cuadros)} cuadros en {a.cuadros}')
-        if a.simulador:
-            print(f'{simulator(s, a.simulador)} cuadros en {a.simulador}')
+        if a.frames:
+            print(f'{frames_csv(s, a.frames)} frames in {a.frames}')
+        if a.simulator:
+            print(f'{simulator(s, a.simulator)} frames in {a.simulator}')
 
 
 if __name__ == '__main__':

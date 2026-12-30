@@ -18,23 +18,23 @@ static void test_vl_frames(void) {
     uint32_t i;
     sa_start(); c = &fd_st->cfg;
     fd_st->cfg.fg_run = 0u; fd_st->cfg.fg_odd = 0u;
-    SA(aj_us == 33333u && !vl_paused() && sa_page("30 reales y 60 en pantalla, promedio de 10 s.") && vl_rate("{\"real\":30.") && vl_rate("\"s\":10,\"menu\":0,\"hz\":60,\"free\":0,\"fell\":0,\"say\":\"\"}"));
+    SA(aj_us == 33333u && !vl_paused() && sa_page("30 real and 60 on screen (10 s avg).") && vl_rate("{\"real\":30.") && vl_rate("\"s\":10,\"menu\":0,\"hz\":60,\"free\":0,\"fell\":0,\"say\":\"\"}"));
     vl_frames("0", "60");
     SA(aj_us == 16666u && vl_paused() && vl_disk() == (uint32_t)fd_st->game_pid);
-    sa_play(6u); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. Cuadros por segundo: hasta 60.\nComprobado. 36 reales por segundo, promedio de "));
-    sa_play(12u); SA(sa_page("36 reales por segundo, promedio de 10 s.") && vl_rate("{\"real\":36.0,\"shown\":36.0,\"s\":10,"));
-    sa_menu(5u); SA(sa_page("Estás en un menú. Jugando: 36 reales") && vl_rate("\"menu\":1"));
+    sa_play(6u); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. Frame rate: up to 60.\nVerified. 36 real FPS ("));
+    sa_play(12u); SA(sa_page("36 real FPS (10 s avg).") && vl_rate("{\"real\":36.0,\"shown\":36.0,\"s\":10,"));
+    sa_menu(5u); SA(sa_page("Currently in a menu. In-game: 36 real") && vl_rate("\"menu\":1"));
     sa_play(5u); sa_n = 0u; vl_frames("0", "30");
-    SA(aj_us == 33333u && vl_paused()); sa_play(6u); SA(!vl_disk() && sa_n == 1u && sa_said(0u, "30, como el juego.\nComprobado. 30 reales por segundo"));
+    SA(aj_us == 33333u && vl_paused()); sa_play(6u); SA(!vl_disk() && sa_n == 1u && sa_said(0u, "30, stock.\nVerified. 30 real FPS"));
     sa_n = 0u; vl_frames("0", "0"); SA(c->fps == 120u); sa_play(6u);
-    SA(aj_us == 16666u && sa_n == 1u && sa_said(0u, "libre.\nComprobado. 36 reales por segundo") && strstr(sa_tv[0], "Esta pantalla muestra 60 como máximo."));
+    SA(aj_us == 16666u && sa_n == 1u && sa_said(0u, "unlocked.\nVerified. 36 real FPS") && strstr(sa_tv[0], "This display tops out at 60 Hz."));
     sa_n = 0u; vl_frames("1", "30");
-    SA(aj_us == 33333u && !vl_paused()); sa_play(8u); SA(!vl_disk() && sa_n == 1u && sa_said(0u, "de 30 a 60.\nComprobado. 30 reales y 60 en pantalla"));
+    SA(aj_us == 33333u && !vl_paused()); sa_play(8u); SA(!vl_disk() && sa_n == 1u && sa_said(0u, "30 to 60.\nVerified. 30 real and 60 on screen"));
     /* a menu: what is said there is true there, and the numbers of play stay; and the first second after it, with fewer images, counts for nothing */
-    sa_play(15u); sa_menu(20u); SA(sa_page("En un menú no se crean imágenes. Jugando: 30 reales y 60 en pantalla") && vl_rate("\"menu\":1"));
+    sa_play(15u); sa_menu(20u); SA(sa_page("No generated frames in menus. In-game: 30 real and 60 on screen") && vl_rate("\"menu\":1"));
     sa_no_gen = 1u; sa_go(2u, 1); sa_no_gen = 0u;
     for (i = 0u; i < 20u; i++) { sa_play(1u); SA(vl_rate("{\"real\":30.") && (vl_rate("\"shown\":60.") || vl_rate("\"shown\":59."))); }
-    /* the pad goes between "De 30 a 60" and what he had without generation */
+    /* the pad goes between "30 to 60" and what he had without generation */
     vl_frames("0", "60"); sa_play(6u);
     sa_btn = 0xc40u; sa_go(1u, 1); sa_btn = 0u; sa_play(6u); SA(c->fg && c->fps == 60u && aj_us == 33333u && !vl_paused());
     sa_btn = 0xc40u; sa_go(10u, 1); sa_btn = 0u; sa_play(6u); SA(!c->fg && c->fps == 60u && aj_us == 16666u && vl_disk());
@@ -49,7 +49,7 @@ static void test_vl_frames(void) {
     /* after ten minutes of it the mark goes, the choice stays */
     vl_frames("0", "60"); sa_play(500u); SA(vl_disk()); sa_play(120u); SA(!vl_disk() && aj_us == 16666u);
     vt_bridge_detach(); SA(!c->fg && c->fps == 60u);
-    /* a 120 Hz output: only there "Libre" is more */
+    /* a 120 Hz output: only there "unlocked" is more */
     sa_start(); vt_bridge_set_compat(1, 0, "PPSA01547"); vl_frames("0", "120"); sa_play(3u); SA(aj_us == 8333u && vl_rate("\"hz\":120,\"free\":1")); vl_frames("0", "60"); SA(aj_us == 16666u);
     vt_bridge_detach();
 }
@@ -63,20 +63,20 @@ static void test_vl_falls(void) {
         if (k < 2u) vt_bridge_detach();
         else { fd_st->game_attached = 0; fd_daemon(); }
         SA(fd_st->cfg.fg == (k != 1u) && fd_st->cfg.fps == (k == 1u ? 60u : 30u) && !fd_st->cfg.fps_mark && !fd_st->cfg.fg_fell);
-        if (k == 0u) SA(strstr(fd_said, "de 30 cuadros reales") || strstr(fd_said, "volvieron a De 30 a 60"));
-        SA(vl_rate(k == 1u ? "\"fell\":0" : "\"fell\":1,\"say\":\"La última partida con más de 30 cuadros reales"));
-        if (k == 2u) { char b[256]; vt_bridge_ready_text("http://x", b, sizeof(b)); SA(strstr(b, "a De 30 a 60") != NULL); }
+        if (k == 0u) SA(strstr(fd_said, "above 30 real FPS") || strstr(fd_said, "Frame rate reverted to 30 to 60"));
+        SA(vl_rate(k == 1u ? "\"fell\":0" : "\"fell\":1,\"say\":\"The last session above 30 real FPS"));
+        if (k == 2u) { char b[256]; vt_bridge_ready_text("http://x", b, sizeof(b)); SA(strstr(b, "reverted to 30 to 60") != NULL); }
         vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && !d.fps_mark && d.fg == (k != 1u));
         if (k != 1u) { sa_open(); sa_play(20u); SA(aj_us == 33333u); vl_frames("0", "60"); SA(vl_rate("\"fell\":0") && aj_us == 16666u); }
         vt_bridge_detach();
     }
     /* opened with it: 30 until the game draws, and nothing of ours is in there. After a minute the end says nothing against it */
     sa_start(); vt_bridge_detach(); vl_frames("0", "60"); aj_us = 33333u; sa_open(); vt_bridge_set_xom_fg(0u);
-    SA(vt_bridge_fps_now() == 30u); sa_play(30u); SA(aj_us == 16666u && vl_disk() && sa_page("\"fg\":[3,") && sa_page("36 reales por segundo") && vl_rate("{\"real\":36."));
+    SA(vt_bridge_fps_now() == 30u); sa_play(30u); SA(aj_us == 16666u && vl_disk() && sa_page("\"fg\":[3,") && sa_page("36 real FPS") && vl_rate("{\"real\":36."));
     sa_play(60u); SA(!vl_disk()); vt_bridge_detach(); SA(!fd_st->cfg.fg && fd_st->cfg.fps == 60u && vl_rate("\"fell\":0"));
-    sa_open(); vt_bridge_set_xom_fg(0u); SA(aj_us == 16666u || vt_bridge_fps_now() == 30u); sa_play(20u); fd_said_n = 0u; vt_bridge_detach(); SA(fd_st->cfg.fg && fd_st->cfg.fps == 30u && fd_said_n == 1u && strstr(fd_said, "volvió a De 30 a 60"));
+    sa_open(); vt_bridge_set_xom_fg(0u); SA(aj_us == 16666u || vt_bridge_fps_now() == 30u); sa_play(20u); fd_said_n = 0u; vt_bridge_detach(); SA(fd_st->cfg.fg && fd_st->cfg.fps == 30u && fd_said_n == 1u && strstr(fd_said, "it reverted to 30 to 60"));
     /* the disk takes nothing */
-    sa_start(); vl_frames("0", "30"); sa_play(3u); fd_wr_kit_only = 0; strcat(fd_path, "/x"); vl_frames("0", "60"); sa_play(10u); SA(aj_us == 33333u && strstr(fd_said, "sigue en 30") && sa_page("\"fg\":[8,")); fd_path[strlen(fd_path) - 2u] = 0;
+    sa_start(); vl_frames("0", "30"); sa_play(3u); fd_wr_kit_only = 0; strcat(fd_path, "/x"); vl_frames("0", "60"); sa_play(10u); SA(aj_us == 33333u && strstr(fd_said, "stays at 30") && sa_page("\"fg\":[8,")); fd_path[strlen(fd_path) - 2u] = 0;
     vt_bridge_detach();
 }
 /* What a file of before becomes. */

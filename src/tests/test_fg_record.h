@@ -51,7 +51,7 @@ static int rc_usage(void *list, int32_t *n) {
 static int rc_name(uint32_t tid, char *b) {
     const uint32_t k = tid - 100u;
     if (rc_in(FS_NAME)) return -7;
-    if (k == 13u) strcpy(b, "SceIdleCpuRv"); else if (k < 16u) snprintf(b, 32u, "SceIdleCpu%u", k); else if (k == 16u) strcpy(b, "fg_pace"); else if (k == 40u) strcpy(b, "[GTA] Render"); else snprintf(b, 32u, "hilo %u", k);
+    if (k == 13u) strcpy(b, "SceIdleCpuRv"); else if (k < 16u) snprintf(b, 32u, "SceIdleCpu%u", k); else if (k == 16u) strcpy(b, "fg_pace"); else if (k == 40u) strcpy(b, "[GTA] Render"); else snprintf(b, 32u, "thread %u", k);
     return 0;
 }
 static int rc_cores(uint32_t tid, uint64_t m[2]) { if (rc_in(FS_CORES)) return -7; m[0] = tid == 116u ? 0x20u : 0x1fffu; return 0; }
@@ -337,7 +337,7 @@ static void rc_each(const struct fr_rec *h, const uint8_t *p) {
         char t[700]; const char *q; uint32_t a, b;
         assert(n < sizeof(t)); memcpy(t, p, n); t[n] = 0; assert(t[0] == '{' && t[n - 1u] == '}');
         if (h->type == FR_T_CHANGE) { rc_sum.changes++; assert(strstr(t, "\"key\":\"") && strstr(t, "\"proof\":\"") && !strstr(t, "\"proof\":\"\"")); }
-        rc_sum.mine += strstr(t, "\"key\":\"shortcuts\",\"value\":\"apagados\",\"proof\":\"saved\",\"his\":1,\"pad\":0") != NULL;
+        rc_sum.mine += strstr(t, "\"key\":\"shortcuts\",\"value\":\"off\",\"proof\":\"saved\",\"his\":1,\"pad\":0") != NULL;
         if ((q = strstr(t, "\"what\":\"tv\",")) && sscanf(q, "\"what\":\"tv\",\"n\":%u,\"us\":%u", &a, &b) == 2) { rc_sum.notices += a; rc_sum.notice_us += b; }
     }
     if (h->type == FR_T_FRAMES) { assert(n % sizeof(struct fg2_frame) == 0u); rc_sum.frames += n / (uint32_t)sizeof(struct fg2_frame); }
@@ -384,7 +384,7 @@ static int rc_answer(const char *t) {
 }
 static void rc_quiet(void) { rc_said[0] = 0; rc_said_n = 0u; }
 static uint32_t rc_saves, rc_saves_at;
-static void rc_count_saves(void) { if (fd_said_n != rc_saves_at) { rc_saves_at = fd_said_n; rc_saves += strstr(fd_said, "guarda la partida") != NULL; } }
+static void rc_count_saves(void) { if (fd_said_n != rc_saves_at) { rc_saves_at = fd_said_n; rc_saves += strstr(fd_said, "save your game now") != NULL; } }
 static void rc_begin(void) {
     rc_names();
     fd_answer = rc_answer; rc_quiet();
@@ -420,17 +420,17 @@ static void test_fg_rec_bridge(void) {
     ev_close();
     ev_his(7u);
     fd_post("fg_record", "1");
-    assert(rc_json("\"on\":1") && rc_json("abras el juego") && !vt_bridge_mark(0));
+    assert(rc_json("\"on\":1") && rc_json("launch the game") && !vt_bridge_mark(0));
     ev_open();
     fq_play(10u);
-    assert(rc_json("\"on\":2") && rc_json("Grabando") && rc_json("\"new\":0") && strstr(rc_said, "Registro completo: grabando"));
+    assert(rc_json("\"on\":2") && rc_json("Recording: ") && rc_json("\"new\":0") && strstr(rc_said, "Session log: recording"));
     fq_play(200u);
     fd_post("lod_scale", "90"); fq_play(8u); fd_post("lod_scale", "0"); fq_play(2u);
     fq_play(10u); rc_quiet();
     assert(vt_bridge_mark(0) && rc_json("\"marks\":1")); assert(vt_bridge_mark(0) && rc_json("\"marks\":1"));        /* twice at once is one */
-    fq_play(5u); assert(rc_said_n == 1u && strstr(rc_said, "momento 1 marcado"));
+    fq_play(5u); assert(rc_said_n == 1u && strstr(rc_said, "moment 1 marked"));
     /* L1 + R1 + right on the pad; R3 is his (it zooms, and with L3 it is Focus): it marks nothing, however often */
-    rc_quiet(); rc_press(RC_MARK); fq_play(5u); assert(rc_json("\"marks\":2") && rc_said_n == 1u && strstr(rc_said, "momento 2 marcado"));
+    rc_quiet(); rc_press(RC_MARK); fq_play(5u); assert(rc_json("\"marks\":2") && rc_said_n == 1u && strstr(rc_said, "moment 2 marked"));
     for (k = 0u; k < 6u; k++) rc_press(4u);
     rc_press(6u); rc_press(RC_MARK | 0x100u); rc_press(RC_MARK | 0x200u); rc_press(0x420u); rc_press(0x20u); fq_play(5u);     /* nor with L2 or R2 held, nor without both */
     assert(rc_json("\"marks\":2") && rc_said_n == 1u);
@@ -443,9 +443,9 @@ static void test_fg_rec_bridge(void) {
     k = fd_reads; fd_bytes = 0u; fq_play(60u); on[0] = (fd_reads - k) / 60u; on[1] = (uint32_t)(fd_bytes / 60u);
     s = 0u;
     fd_post("fg_record", "0");
-    assert(rc_json("\"on\":0") && rc_json("lo pediste"));
-    fq_play(8u); assert(strstr(rc_said, "Registro guardado: ") && strstr(rc_said, "lo pediste")); rc_quiet();
-    rc_press(RC_MARK); fq_play(5u); assert(rc_said_n == 1u && strstr(rc_said, "No se está grabando, así que no se marcó.\nEnciende Registro completo en la página"));
+    assert(rc_json("\"on\":0") && rc_json("at your request"));
+    fq_play(8u); assert(strstr(rc_said, "Recording saved: ") && strstr(rc_said, "at your request")); rc_quiet();
+    rc_press(RC_MARK); fq_play(5u); assert(rc_said_n == 1u && strstr(rc_said, "Recording is off, so nothing was marked.\nEnable Session Recording under System on the Web UI"));
     fq_play(2u);
     k = fd_reads; fd_bytes = 0u; fq_play(60u); off[0] = (fd_reads - k) / 60u; off[1] = (uint32_t)(fd_bytes / 60u);
     printf("  a recording, 30 looks a second here: %u reads and %u bytes a second with it, %u and %u without\n", on[0], on[1], off[0], off[1]);
@@ -477,12 +477,12 @@ static void test_fg_rec_bridge(void) {
     /* the next game: it is off */
     ev_open(); fq_play(30u); assert(rc_json("\"on\":0")); ev_close();
     fd_post("fg_record", "1"); ev_open(); rc_new = 0u; fq_play(60u); assert(!rc_new && rc_json("\"on\":2"));
-    ev_close(); assert(rc_json("\"on\":0") && rc_json("al cerrar el juego"));
+    ev_close(); assert(rc_json("\"on\":0") && rc_json("when the game closed"));
     rc_file(1u, &o, NULL); free(o.trace); assert(!o.bad && !o.gaps && strstr(o.end, "\"why\":1"));
     {   char j[384];
         assert(vt_bridge_rec_files(j, sizeof(j)) < 380 && strstr(j, "\"n\":1,") && strstr(j, "\"n\":2,") && !strstr(j, "\"open\":1") && !strcmp(vt_bridge_rec_file(2u), rc_path[1]) && strcmp(vt_bridge_rec_file(3u), rc_path[1])); }
     /* an hour without a game: it does not wait any longer */
-    fd_post("fg_record", "1"); for (s = 0u; s < 3700u; s++) { vt_bridge_test_ms += 1000u; vt_bridge_poll(0); } assert(rc_json("\"on\":0") && rc_json("en una hora"));
+    fd_post("fg_record", "1"); for (s = 0u; s < 3700u; s++) { vt_bridge_test_ms += 1000u; vt_bridge_poll(0); } assert(rc_json("\"on\":0") && rc_json("within one hour"));
     /* a file that says so does not switch it on */
     {   FILE *f = fopen(fd_path, "a"); fputs("fg_record=1\n", f); fclose(f); }
     vt_bridge_reload_config(); fd_post("lod_scale", "0"); assert(rc_json("\"on\":0"));
@@ -514,7 +514,7 @@ static void test_fg_rec_price(void) {
         fq_play(5u);
         fq_each = rc_often;
         vt_bridge_test_us = how ? rc_wall : rc_clock;
-        for (s = 0u; s < 900u && !fq_trace_has("Descansa"); s++) fq_play(1u);
+        for (s = 0u; s < 900u && !fq_trace_has("Resting"); s++) fq_play(1u);
         k = fd_reads; fd_bytes = 0u; rc_cost = 0u; fq_play(100u); reads[2] = (fd_reads - k) / 100u; bytes[2] = (uint32_t)(fd_bytes / 100u); cost[2] = rc_cost / 100u;
         fd_post("fg_measure", "1");
         fq_play(20u); k = fd_reads; fd_bytes = 0u; rc_cost = 0u; fq_play(100u); reads[0] = (fd_reads - k) / 100u; bytes[0] = (uint32_t)(fd_bytes / 100u); cost[0] = rc_cost / 100u;
@@ -593,7 +593,7 @@ static void test_fg_rec_plain(void) {
         ev_open(); fq_play(5u);
         assert(rc_json("\"on\":2") && rc_json("\"new\":0") && rc_spawned == 1u);
         rc_saves = 0u; rc_saves_at = fd_said_n;
-        for (s = 0u; s < (turn ? 1000u : 900u); s++) { fq_play(1u); rc_count_saves(); assert(rc_json("\"new\":0") && strstr(fd_said, "por primera vez el procesador") == NULL); }
+        for (s = 0u; s < (turn ? 1000u : 900u); s++) { fq_play(1u); rc_count_saves(); assert(rc_json("\"new\":0") && strstr(fd_said, "the processor for the first time") == NULL); }
         assert(!rc_saves && rc_spawned == 1u && !rc_new && access(rc_path[2], F_OK) != 0);
         for (k = 0u; k < FS_N; k++) assert(!rc_calls[k]);
         ev_close();
@@ -616,7 +616,7 @@ static void test_fg_rec_hours(uint32_t whole) {
     fd_post("fg_record", "1");
     ev_open();
     fq_play(200u);
-    for (s = 200u; s < hours; s += 10u) { fq_play(10u); if (s % 3600u == 0u) { vt_bridge_test_nap = NULL; fd_menu(120u); vt_bridge_test_nap = fd_sleep; vt_bridge_mark(0); } if (rc_json("a las 3 horas.\"") && rc_json("\"on\":0")) fd_post("fg_record", "1"); }
+    for (s = 200u; s < hours; s += 10u) { fq_play(10u); if (s % 3600u == 0u) { vt_bridge_test_nap = NULL; fd_menu(120u); vt_bridge_test_nap = fd_sleep; vt_bridge_mark(0); } if (rc_json("after 3 hours (maximum limit).\"") && rc_json("\"on\":0")) fd_post("fg_record", "1"); }
     ev_close();
     for (s = 0u; s < 2u; s++) if (access(rc_path[s], F_OK) == 0) {
         rc_file(s, &o, NULL); free(o.trace);

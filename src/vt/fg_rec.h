@@ -6,7 +6,7 @@
  * The file is a row of blocks: struct fr_head, then len bytes. The checksum covers both, so what a power cut leaves half written is passed over, and what comes
  * behind a damaged block is found by its magic. A block of kind FR_RECORDS holds records: type, version, length with these 8 bytes, ms since the recording began,
  * then what fg_rec_game.h and fg_rec_sys.h say. One of kind FR_TRACE holds struct fr_trace_at and then bytes of a piece of today's trace (fg_trace.h) exactly
- * as that one has them. tools/lee_registro.py reads it.
+ * as that one has them. tools/read_record.py reads it.
  *
  * Two files take turns, registro-1.bin and registro-2.bin. A new recording goes over the older one, or over one that never got anywhere. */
 #ifndef FG_REC_H

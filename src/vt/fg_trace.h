@@ -9,7 +9,7 @@
  * more than 7 frames whole frames are; both can be seen in the file.
  *
  * The file is a ring of 64 pieces of 32 KiB, so 2 MiB at most, 25 to 30 minutes; the oldest piece is written over. Every
- * piece can be read on its own. What is not on the disk yet is 4 KiB or 5 s. tools/lee_traza.py reads it. */
+ * piece can be read on its own. What is not on the disk yet is 4 KiB or 5 s. tools/read_trace.py reads it. */
 #ifndef FG_TRACE_H
 #define FG_TRACE_H
 #include <fcntl.h>

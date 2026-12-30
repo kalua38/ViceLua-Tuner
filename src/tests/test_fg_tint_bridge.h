@@ -118,14 +118,14 @@ static void test_fg_tint_bridge(void) {
     tn_open(); fq_play(20u); assert(!g_xom_tint_in && vt_bridge_config()->fg_best && !vt_bridge_config()->fg_fell && !vt_bridge_config()->fg_odd && tn_says("\"state\":\"off\"")); ev_close();
     /* a game with it that ends by itself, before it is proven: the next one gets the proven one, until he chooses anew */
     unlink(tn_file); fd_post("img_bands", "1"); tn_open(); assert(g_xom_tint_in); fq_play(15u); vt_bridge_detach();
-    assert(strstr(fd_said, "Se apagó el ajuste de franjas y color") && !vt_bridge_config()->fg_odd && !vt_bridge_config()->fg_fell && vt_bridge_config()->fg_copy == 4u && vt_bridge_config()->fg_image);
+    assert(strstr(fd_said, "Dark bands and color adjustments were turned off") && !vt_bridge_config()->fg_odd && !vt_bridge_config()->fg_fell && vt_bridge_config()->fg_copy == 4u && vt_bridge_config()->fg_image);
     vt_bridge_reload_config();
     tn_open(); fq_play(60u); assert(ev_all(vt_bridge_config()) && tn_says("\"state\":\"held\"")); assert(!g_xom_tint_in && access(tn_file, F_OK) == 0); fd_post("img_bands", "0"); fd_post("img_bands", "1"); assert(access(tn_file, F_OK) != 0); ev_close();
     tn_open(); assert(g_xom_tint_in); fd_post("img_bands", "0"); ev_close();
     /* once it is proven, a game that ends by itself is counted like any other: it is not to blame */
     unlink(tn_file); fd_post("img_bands", "1"); tn_open();
     for (s = 0u; s < 200u && !tn_says("\"proven\":1"); s++) fq_play(1u);
-    assert(s < 200u); vt_bridge_detach(); assert(vt_bridge_config()->fg_odd == 1u && strstr(fd_said, "Todo sigue encendido.")); vt_bridge_reload_config();
+    assert(s < 200u); vt_bridge_detach(); assert(vt_bridge_config()->fg_odd == 1u && strstr(fd_said, "Everything stays on.")); vt_bridge_reload_config();
     tn_open(); assert(g_xom_tint_in); fq_play(30u); ev_close(); assert(!vt_bridge_config()->fg_odd);
     /* something else is new in the same game: this one waits for the next */
     unlink(tn_file); fd_st->cfg.render_mark = 1u; assert(!vt_bridge_wants_tint() && access(tn_file, F_OK) != 0); fd_st->cfg.render_mark = 0u;
@@ -135,10 +135,10 @@ static void test_fg_tint_bridge(void) {
     /* what he sees on the TV, second by second */
     unlink(tn_file); fd_answer = tn_tv; ev_file(EV_HIS); vt_bridge_reload_config();
     ff_new("the bands: chosen in a game with the proven program, then the next game, light, back to Original");
-    tn_open(); ff_play(40u); fd_post("img_bands", "1"); ff_play(20u); assert(strstr(fd_said, "Se aplica al abrir el juego otra vez.")); ev_close();
-    tn_open(); printf("    the next game opens\n"); ff_t0 = vt_bridge_test_ms; ff_n = fd_said_n - 1u; ff_play(12u); assert(!tn_says("\"state\":\"on\"")); ff_play(110u); assert(tn_says("\"proven\":1") && strstr(fd_said, "Puesto en la imagen del juego."));
-    printf("    %6.1f s  light 120\n", ff_at(ff_t0)); fd_post("img_light", "120"); ff_play(8u); assert(strstr(fd_said, "Puesto en la imagen del juego."));
-    printf("    %6.1f s  Original\n", ff_at(ff_t0)); fd_post("img_light", "100"); fd_post("img_bands", "0"); ff_play(8u); assert(strstr(fd_said, "otra vez la del juego")); ev_close();
+    tn_open(); ff_play(40u); fd_post("img_bands", "1"); ff_play(20u); assert(strstr(fd_said, "Applies on next game launch.")); ev_close();
+    tn_open(); printf("    the next game opens\n"); ff_t0 = vt_bridge_test_ms; ff_n = fd_said_n - 1u; ff_play(12u); assert(!tn_says("\"state\":\"on\"")); ff_play(110u); assert(tn_says("\"proven\":1") && strstr(fd_said, "Applied to game image."));
+    printf("    %6.1f s  light 120\n", ff_at(ff_t0)); fd_post("img_light", "120"); ff_play(8u); assert(strstr(fd_said, "Applied to game image."));
+    printf("    %6.1f s  Original\n", ff_at(ff_t0)); fd_post("img_light", "100"); fd_post("img_bands", "0"); ff_play(8u); assert(strstr(fd_said, "Restored to stock image.")); ev_close();
     fd_post("img_bands", "1"); unlink(tn_file); tn_open(); ff_t0 = vt_bridge_test_ms; printf("    a game that ends by itself while it is new\n"); ff_n = fd_said_n - 1u; ff_play(35u); vt_bridge_detach(); ff_tell("TV"); vt_bridge_reload_config();
     /* his own evening: the settings of the console on 28-12-2026 at 22:30, version "cierre" (from its status), with the pass and the camera proven there. All of it goes in, nobody says
      * anything, the motion blur has no line any more, and it is the same in the next game and after ViceLua Tuner was sent again */
@@ -158,7 +158,7 @@ static void test_fg_tint_bridge(void) {
             tn_back = 1;
             for (k = 0u; k < 3u; k++) {
                 fd_post("fg", "0"); fq_play(3u); was = tn_passes; fq_play(120u);
-                if (!k) { fd_post("img_light", "110"); fq_play(6u); assert(strstr(fd_said, "Solo actúa con «De 30 a 60».")); fd_post("img_light", "100"); fq_play(6u); }
+                if (!k) { fd_post("img_light", "110"); fq_play(6u); assert(strstr(fd_said, "Only active in 30 to 60 mode.")); fd_post("img_light", "100"); fq_play(6u); }
                 printf("    without generation: %u passes in 120 s, the page is told \"%s\"\n", tn_passes - was, tn_says("\"state\":\"on\"") ? "on" : "another");
                 assert(tn_passes == was);
                 fd_post("fg", "1");

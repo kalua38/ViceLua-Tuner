@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.1-d946ef?style=for-the-badge" alt="Version 1.2.1">
+  <img src="https://img.shields.io/badge/Version-1.2.2-d946ef?style=for-the-badge" alt="Version 1.2.2">
   <img src="https://img.shields.io/badge/PS5_Firmware-14.xx_(Tested_14.42)-7c3aed?style=for-the-badge" alt="PS5 FW 14.xx">
   <img src="https://img.shields.io/badge/Mode-Retail_XOM_(No_Decrypt)-06b6d4?style=for-the-badge" alt="Retail XOM">
   <img src="https://img.shields.io/badge/Game-GTA_VI_01.003.001-f43f5e?style=for-the-badge" alt="GTA VI 01.003.001">
   <img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="GPL-3.0">
 </p>
 
-# ViceLua Tuner (v1.2.1)
+# ViceLua Tuner (v1.2.2)
 
 **ViceLua Tuner** is an open-source PlayStation 5 payload that brings **smooth, virtually locked 60 FPS GPU Frame Generation**, **low input lag (~87–95 ms)**, **live Field of View (80%–140%)**, and **linear-HDR image tuning** (removing the top/bottom dark vignette bands, plus brightness, saturation, and warmth) to **Grand Theft Auto VI** — running on **100% Retail encrypted (XOM) copies** on Firmware 14.xx with **zero game files modified on disk** and **no ShadowMount+ or decrypted game dump required**.
 
@@ -128,10 +128,26 @@ export PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk
 make -C src
 ```
 
+Or let `build-local.sh` find LLVM 18 and run `make` for you:
+
+```bash
+PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk ./build-local.sh
+```
+
 To build and deploy directly to your PS5:
 ```bash
 make -C src send PS5_HOST=<YOUR-PS5-IP>
 ```
+
+### Running the Tests
+The host tests need no console. Build once first (the tests use the generated shader and UI headers), then:
+
+```bash
+./test.sh          # every test of src/tests (a few minutes)
+./test.sh quick    # without the largest one
+```
+
+Results are printed one line per test; logs go to `build/tests/`.
 
 ---
 
@@ -150,6 +166,8 @@ make -C src send PS5_HOST=<YOUR-PS5-IP>
 ├── ui/              # Zero-dependency GTA VI Twilight Neon Web UI (index.html)
 ├── Dockerfile       # Reproducible PS5 SDK + LLVM 18 build environment
 ├── build.sh         # One-command Docker build script
+├── build-local.sh   # Build with a locally installed LLVM 18 + ps5-payload-sdk
+├── test.sh          # Builds and runs every host test
 └── LICENSE          # GNU General Public License v3.0
 ```
 

@@ -95,17 +95,17 @@ static void test_fg_join_words(void) {
     for (s = 1u; s < 28u; s++) {
         fq_play(1u);
     }
-    assert(strstr(rc_said, "Registro completo: grabando"));
+    assert(strstr(rc_said, "Session log: recording"));
     fd_post("fg_record", "0"); fq_play(10u);
-    assert(strstr(rc_said, "Registro guardado: menos de un minuto.") && rc_json("lo pediste"));
+    assert(strstr(rc_said, "Recording saved: under a minute.") && rc_json("at your request"));
     ev_close(); vt_bridge_test_ms += 1000u; vt_bridge_poll(0);
-    assert(rc_json("lo pediste") && !rc_json("al cerrar el juego"));
+    assert(rc_json("at your request") && !rc_json("when the game closed"));
     rc_quiet();
     vt_bridge_test_rec_disk(jn_no_disk, NULL, NULL);
     fd_post("fg_record", "1"); ev_open(); fq_play(40u);
-    assert(strstr(rc_said, "El registro se cortó.") && !strstr(rc_said, "guardado") && rc_json("no se pudo escribir"));
+    assert(strstr(rc_said, "Recording interrupted.") && !strstr(rc_said, "saved") && rc_json("could not write"));
     ev_close(); vt_bridge_test_ms += 1000u; vt_bridge_poll(0);
-    assert(rc_json("no se pudo escribir"));
+    assert(rc_json("could not write"));
     vt_bridge_test_rec_disk(NULL, NULL, NULL);
     jn_end();
 }
@@ -140,7 +140,7 @@ static void test_fg_join_normal(void) {
             if (!in[3] && ub_words() == 54u && im_open()) in[3] = (uint32_t)(vt_bridge_test_ms - t0);
         }
         n = fd_reads; fq_play(30u); reads[0] = (fd_reads - n) / 30u;
-        for (s = 0u; s < 200u && k < 2u && !fq_trace_has("Descansa"); s++) fq_play(1u);
+        for (s = 0u; s < 200u && k < 2u && !fq_trace_has("Resting"); s++) fq_play(1u);
         n = fd_reads; fq_play(30u); reads[1] = (fd_reads - n) / 30u;
         printf("  a normal evening%s: queue %.1f s, copies %.1f, whole image %.1f, packets of the masks %.1f; reads a second %u at most at the beginning, %u after a minute, %u later; longest between two looks at the masks %u ms\n",
                k == 0u ? ", alone" : k == 1u ? " with the page" : k == 2u ? " with page and recorder" : " with a slow console and changes all the time", in[0] / 1000.0, in[1] / 1000.0, in[2] / 1000.0, in[3] / 1000.0, most, reads[0], reads[1], vt_bridge_test_ui_gap / 1000u);

@@ -106,80 +106,80 @@ static void test_sa_taken(void) {                   /* each kind of proof, one a
     sa_start();
     sa_play(20u); SA(sa_n == 0u);                   /* nothing touched, nothing said */
     t = vt_bridge_test_ms; sa_set("fg", "0"); SA(sa_n == 0u && sa_page("\"fg\":[1,0,\"\",1]"));       /* not before the proof */
-    sa_play(6u); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. Cuadros por segundo: 30, como el juego.\nComprobado. 30 reales por segundo, promedio de ") && sa_ms[0] - t <= 2600u && sa_page("\"fg\":[3,"));
-    SA(strstr(fd_log, "OK say: fg=30, como el juego: measured") && strstr(fd_log, "paused 1 mode 1") && strstr(fd_log, " 0 generated + 30 drawn/s"));
-    sa_n = 0u; sa_play(5u); sa_set("fg", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "de 30 a 60.\nComprobado. 30 reales y 60 en pantalla, promedio de "));
-    sa_n = 0u; sa_play(5u); sa_set("fg_mode", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Modo: Suave x2.\nEl juego tiene ese modo y crea 30"));
-    sa_n = 0u; sa_play(5u); sa_set("low_shadows", "2"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Sombras: muy bajas.\nPuesto. Para medirlo, quédate quieto 5 segundos antes y después de cambiarlo.") && !strstr(sa_tv[0], "Comprobado") && sa_page("\"low_shadows\":[4,"));
-    sa_n = 0u; sa_play(5u); sa_set("low_reflections", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "No cambia nada: tu consola ya lo trae así.") && !strstr(sa_tv[0], "Comprobado"));
-    sa_n = 0u; sa_play(5u); sa_set("lod_scale", "70"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Distancia de dibujado: 70 %.\nEl juego la tiene en 70 %."));
-    sa_n = 0u; sa_play(5u); sa_set("shortcuts", "0"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Atajos del mando: apagados.\nGuardado en la consola."));
+    sa_play(6u); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. Frame rate: 30, stock.\nVerified. 30 real FPS (") && sa_ms[0] - t <= 2600u && sa_page("\"fg\":[3,"));
+    SA(strstr(fd_log, "OK say: fg=30, stock: measured") && strstr(fd_log, "paused 1 mode 1") && strstr(fd_log, " 0 generated + 30 drawn/s"));
+    sa_n = 0u; sa_play(5u); sa_set("fg", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "30 to 60.\nVerified. 30 real and 60 on screen ("));
+    sa_n = 0u; sa_play(5u); sa_set("fg_mode", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Mode: Smooth 2x.\nMode active, generating 30"));
+    sa_n = 0u; sa_play(5u); sa_set("low_shadows", "2"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Shadows: very low.\nApplied. To measure impact, stand still 5 seconds before and after changing it.") && !strstr(sa_tv[0], "Verified") && sa_page("\"low_shadows\":[4,"));
+    sa_n = 0u; sa_play(5u); sa_set("low_reflections", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "No change: your console already uses this level.") && !strstr(sa_tv[0], "Verified"));
+    sa_n = 0u; sa_play(5u); sa_set("lod_scale", "70"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Draw distance: 70%.\nActive at 70%."));
+    sa_n = 0u; sa_play(5u); sa_set("shortcuts", "0"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Controller shortcuts: off.\nSaved on console."));
     sa_n = 0u; sa_play(5u); sa_set("shortcuts", "0"); sa_play(6u); SA(sa_n == 1u);        /* the same again is a question too */
-    sa_n = 0u; sa_play(5u); sa_set("fg_enhanced_hud", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "No cambia nada en tu copia del juego."));
+    sa_n = 0u; sa_play(5u); sa_set("fg_enhanced_hud", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Has no effect on your game copy."));
     /* the drawing size: now it is saved; in the next game it is measured, and that is said without being asked */
     sa_n = 0u; sa_play(5u); sa_set("res_pct", "58"); sa_play(6u);
-    SA(sa_n == 1u && sa_said(0u, "Resolución interna: 1260p.\nCierra el juego y vuelve a abrirlo.") && sa_page("\"res_pct\":[6,"));
+    SA(sa_n == 1u && sa_said(0u, "Internal resolution: 1260p.\nClose and reopen the game.") && sa_page("\"res_pct\":[6,"));
     vt_bridge_detach(); sa_menu(5u); SA(sa_n == 1u); sa_h = 1260u; sa_open(); sa_menu(10u); sa_play(20u);
-    SA(sa_n == 2u && sa_said(1u, "Resolución interna: 1260p.\nComprobado. El juego ya dibuja a 2240x1260.") && sa_page("\"res_pct\":[3,"));
+    SA(sa_n == 2u && sa_said(1u, "Internal resolution: 1260p.\nVerified. Game is rendering at 2240x1260.") && sa_page("\"res_pct\":[3,"));
     /*   and when it is not what the game draws: that */
     sa_n = 0u; sa_set("res_pct", "50"); sa_play(6u); vt_bridge_detach(); sa_open(); sa_play(30u);
-    for (i = 0u; i < sa_n && !strstr(sa_tv[i], "no la tomó"); i++) { } SA(i < sa_n && sa_said(i, "1080p.\nNo quedó puesto. El juego no la tomó y dibuja a 1260p."));
+    for (i = 0u; i < sa_n && !strstr(sa_tv[i], "did not take it"); i++) { } SA(i < sa_n && sa_said(i, "1080p.\nNot applied. The game did not take it and renders at 1260p."));
     vt_bridge_detach();
 }
 static void test_sa_not(void) {                     /* refused, and taken back */
     sa_start();
     sa_start(); aj_ignore = 1u; sa_set("low_shadows", "1"); sa_play(14u); aj_ignore = 0u;
-    SA(sa_n >= 1u && sa_said(sa_n - 1u, "Sombras: bajas.\nNo quedó puesto. El juego no lo aceptó"));
+    SA(sa_n >= 1u && sa_said(sa_n - 1u, "Shadows: low.\nNot applied. The game rejected it"));
     sa_start(); sa_no_gen = 1u; sa_set("fg_mode", "1"); sa_play(14u); sa_no_gen = 0u;
-    SA(sa_n == 2u && sa_said(1u, "Modo: Suave x2.\nNo quedó puesto. Casi no se crean imágenes."));
+    SA(sa_n == 2u && sa_said(1u, "Mode: Smooth 2x.\nNot applied. Almost no frames are being generated."));
     /* the game puts its own back five seconds later */
-    sa_start(); sa_set("low_shadows", "1"); sa_play(5u); SA(sa_n == 1u && sa_said(0u, "Puesto. ")); gfx_own_values(); sa_play(3u);
-    SA(sa_n == 2u && sa_said(1u, "Sombras: bajas.\nNo quedó puesto. El juego volvió a poner lo suyo.") && strstr(fd_log, "taken back by the game"));
+    sa_start(); sa_set("low_shadows", "1"); sa_play(5u); SA(sa_n == 1u && sa_said(0u, "Applied. ")); gfx_own_values(); sa_play(3u);
+    SA(sa_n == 2u && sa_said(1u, "Shadows: low.\nNot applied. The game reverted to its own value.") && strstr(fd_log, "taken back by the game"));
     /* the colours: in, and the picture's numbers go through ours; and our piece is there and does nothing */
     sa_start(); sa_set("dark_edges", "1"); sa_play(60u);
-    SA(sa_n >= 1u && sa_said(sa_n - 1u, "Franjas oscuras: quitar.\nComprobado. El juego lo recibe en cada cuadro. Si el cielo titila, vuelve a Original.") && sa_page("\"dark_edges\":[3,"));
+    SA(sa_n >= 1u && sa_said(sa_n - 1u, "Dark bands: remove.\nVerified. Applied every frame. If the sky flickers, revert to Original.") && sa_page("\"dark_edges\":[3,"));
     sa_n = 0u; sa_hits = 0u; sa_slide("saturation", 1.4f); sa_play(15u); sa_hits = 1u;
-    SA(sa_n == 2u && sa_said(1u, "Saturación: 1,40.\nNo quedó puesto. El juego no usa los valores nuevos."));
-    sa_n = 0u; sa_play(5u); sa_n = 0u; sa_slide("saturation", 1.2f); sa_play(5u); SA(sa_n == 1u && sa_said(0u, "Saturación: 1,20.\nComprobado. El juego lo recibe en cada cuadro. Mira los colores."));
+    SA(sa_n == 2u && sa_said(1u, "Saturation: 1.40.\nNot applied. The game is not reading the new values."));
+    sa_n = 0u; sa_play(5u); sa_n = 0u; sa_slide("saturation", 1.2f); sa_play(5u); SA(sa_n == 1u && sa_said(0u, "Saturation: 1.20.\nVerified. Applied every frame. Check the colors."));
     vt_bridge_detach();
 }
 static void test_sa_menu(void) {
     unsigned long at;
     uint32_t i;
     sa_start(); sa_menu(3u); sa_set("low_shadows", "1"); sa_menu(20u);
-    SA(sa_n == 1u && sa_said(0u, "Guardado. Entra solo en cuanto vuelvas a jugar.") && sa_page("\"low_shadows\":[2,"));
-    sa_play(6u); SA(sa_n == 2u && sa_said(1u, "Sombras: bajas.\nPuesto. ") && sa_ms[1] - sa_ms[0] < 25000u);
+    SA(sa_n == 1u && sa_said(0u, "Saved. Applies automatically once you return to gameplay.") && sa_page("\"low_shadows\":[2,"));
+    sa_play(6u); SA(sa_n == 2u && sa_said(1u, "Shadows: low.\nApplied. ") && sa_ms[1] - sa_ms[0] < 25000u);
     /* the pad, in a menu: there is nothing to switch off */
     sa_menu(5u); sa_n = 0u; sa_btn = 0xc40u; sa_go(10u, 0); sa_btn = 0u; sa_menu(6u);
-    SA(!fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "30, como el juego.\nGuardado. Aquí no hay nada que apagar: el juego está en un menú."));
-    sa_play(6u); SA(sa_n == 2u && sa_said(1u, "30 reales por segundo"));
+    SA(!fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "30, stock.\nSaved. Nothing to pause here: the game is in a menu."));
+    sa_play(6u); SA(sa_n == 2u && sa_said(1u, "30 real FPS"));
     sa_n = 0u; sa_btn = 0xc40u; sa_go(1u, 1); sa_btn = 0u; sa_play(6u);       /* on again: a press is enough */
-    SA(fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "ViceLua Tuner. Cuadros por segundo: de 30 a 60.\nComprobado."));
-    sa_n = 0u; sa_play(5u); sa_btn = 0xc80u; sa_go(1u, 1); sa_btn = 0u; sa_play(5u); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. Ese atajo no hace nada.\nCon L1 + R1: derecha marca el momento; abajo, 2 segundos, apaga la generación de cuadros."));
+    SA(fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "ViceLua Tuner. Frame rate: 30 to 60.\nVerified."));
+    sa_n = 0u; sa_play(5u); sa_btn = 0xc80u; sa_go(1u, 1); sa_btn = 0u; sa_play(5u); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. That shortcut does nothing.\nWith L1 + R1: Right marks a moment; hold Down for 2s to toggle frame generation."));
     sa_btn = 0xc80u; sa_go(1u, 1); sa_btn = 0u; sa_play(5u); SA(sa_n == 1u);  /* not every time */
     sa_btn = 0xc10u; sa_go(1u, 1); sa_btn = 0u; sa_play(5u); SA(sa_n == 1u && fd_st->cfg.fg && fd_st->cfg.fg_mode == 1u);     /* up is one of them now */
-    /* the game closes in between: never "comprobado", and the answer comes in the next one */
+    /* the game closes in between: never "verified", and the answer comes in the next one */
     sa_start(); sa_set("low_volumetric", "1"); sa_set("lod_scale", "70"); at = vt_bridge_test_ms; vt_bridge_detach(); sa_menu(10u);
-    SA(vt_bridge_test_ms > at && sa_n == 1u && sa_said(0u, "2 cambios:\nNubes y niebla: ligeras, al abrir el juego.\nDistancia de dibujado: 70 %, al abrir el juego."));
+    SA(vt_bridge_test_ms > at && sa_n == 1u && sa_said(0u, "2 changes:\nClouds & fog: light, on next launch.\nDraw distance: 70%, on next launch."));
     sa_open(); sa_menu(20u); sa_play(40u);
-    for (i = 1u, at = 0u; i < sa_n; i++) at |= (strstr(sa_tv[i], "Distancia de dibujado: 70 %") && (strstr(sa_tv[i], "El juego la tiene") || strstr(sa_tv[i], "puesto") || strstr(sa_tv[i], "Todos puestos")) ? 1u : 0u) | (strstr(sa_tv[i], "Nubes y niebla: ligeras") && (strstr(sa_tv[i], "Puesto") || strstr(sa_tv[i], "puesto")) ? 2u : 0u);
+    for (i = 1u, at = 0u; i < sa_n; i++) at |= (strstr(sa_tv[i], "Draw distance: 70%") && (strstr(sa_tv[i], "Active at") || strstr(sa_tv[i], "applied") || strstr(sa_tv[i], "All applied")) ? 1u : 0u) | (strstr(sa_tv[i], "Clouds & fog: light") && (strstr(sa_tv[i], "Applied") || strstr(sa_tv[i], "applied")) ? 2u : 0u);
     SA(at == 3u && sa_n <= 4u);
     /* chosen with the game closed */
-    sa_n = 0u; vt_bridge_detach(); sa_set("low_bvh", "1"); sa_menu(5u); SA(sa_n == 1u && sa_said(0u, "Trazado de rayos: ligero.\nSe verá al abrir el juego."));
-    sa_open(); sa_play(40u); SA(sa_said(sa_n - 1u, "Trazado de rayos: ligero.\nPuesto"));
+    sa_n = 0u; vt_bridge_detach(); sa_set("low_bvh", "1"); sa_menu(5u); SA(sa_n == 1u && sa_said(0u, "Ray tracing: light.\nTakes effect when you launch the game."));
+    sa_open(); sa_play(40u); SA(sa_said(sa_n - 1u, "Ray tracing: light.\nApplied"));
     vt_bridge_detach();
 }
-/* L1 + R1 + down (test_un_modo.h has the times): what he reads */
+/* L1 + R1 + down (test_one_mode.h has the times): what he reads */
 static void test_sa_hold(void) {
     uint32_t i;
     sa_start();
     sa_btn = 0xc40u; sa_go(3u, 1); sa_btn = 0u; sa_play(6u);
-    SA(fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "ViceLua Tuner. La generación de cuadros sigue encendida.\nPara apagarla, mantén L1 + R1 + abajo 2 segundos."));
+    SA(fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "ViceLua Tuner. Frame generation is still ON.\nHold L1 + R1 + Down for 2 seconds to turn it off."));
     for (i = 0u; i < 6u; i++) { sa_btn = 0xc40u; sa_go(3u, 1); sa_btn = 0u; sa_play(8u); }
     SA(sa_n == 1u);                                 /* once a minute */
-    sa_play(20u); sa_btn = 0xc40u; sa_go(3u, 1); sa_btn = 0u; sa_play(6u); SA(sa_n == 2u && sa_said(1u, "sigue encendida."));
+    sa_play(20u); sa_btn = 0xc40u; sa_go(3u, 1); sa_btn = 0u; sa_play(6u); SA(sa_n == 2u && sa_said(1u, "is still ON."));
     sa_n = 0u; sa_btn = 0xc40u; sa_go(10u, 1); sa_btn = 0u; sa_play(6u);
-    SA(!fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "Cuadros por segundo: 30, como el juego.\nComprobado. 30 reales por segundo, promedio de "));
+    SA(!fd_st->cfg.fg && sa_n == 1u && sa_said(0u, "Frame rate: 30, stock.\nVerified. 30 real FPS ("));
     vt_bridge_detach();
 }
 static void test_sa_many(void) {
@@ -188,40 +188,40 @@ static void test_sa_many(void) {
     char v[8];
     /* ten in a second: one answer, about the last */
     sa_start(); for (i = 0u; i < 10u; i++) { snprintf(v, sizeof(v), "%u", 100u - 5u * i); sa_set("lod_scale", v); vt_bridge_test_ms += 60u; sa_go(i & 1u, 1); }
-    sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Distancia de dibujado: 55 %.\nEl juego la tiene"));
+    sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Draw distance: 55%.\nActive at"));
     /* a slider that moves for six seconds */
     sa_set("dark_edges", "1"); sa_play(115u); sa_n = 0u;
     for (i = 0u; i < 60u; i++) { sa_slide("saturation", 1.0f + 0.01f * (float)(i + 1u)); vt_bridge_test_ms += 100u; if (i % 3u == 0u) sa_go(1u, 1); }
-    SA(sa_n == 0u); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Saturación: 1,60.\nComprobado."));
+    SA(sa_n == 0u); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Saturation: 1.60.\nVerified."));
     /* a profile sets the others: one */
     sa_n = 0u; sa_play(5u); vt_bridge_say_key("preset"); fd_st->cfg.preset = 4u; vt_sliders_from_preset(&fd_st->sliders, 4u); fd_st->cfg.sliders_custom = 0u;
     vt_build_shm(&fd_st->shm, 4u, &fd_st->sliders, fd_st->auto_lod); fd_st->on_live_update(fd_st); sa_play(6u);
-    SA(sa_n == 1u && sa_said(0u, "Perfil de color: Noche clara.\nComprobado."));
+    SA(sa_n == 1u && sa_said(0u, "Color profile: Clear Night.\nVerified."));
     /* seven at once, and the mode is the one that is there already */
     sa_start(); for (i = 0u; i < 7u; i++) { vt_bridge_say_key(K[i]); assert(vt_config_set_kv(&fd_st->cfg, K[i], V[i]) == 0); } fd_st->on_config_save(fd_st); sa_play(8u);
-    SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. 6 cambios: 4 puestos, 1 guardado, 1 al abrir el juego."));
+    SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. 6 changes: 4 applied, 1 saved, 1 on next launch."));
     /* one after the other, faster than anybody can read: never two within four seconds, and the last state is the one that stays */
     sa_n = 0u; for (i = 0u; i < 40u; i++) { sa_set("low_shadows", i & 1u ? "1" : "3"); sa_go(5u, 1); } sa_play(8u);
     for (n = 1u; n < sa_n; n++) SA(sa_ms[n] - sa_ms[n - 1u] >= 4000u);
-    SA(sa_n >= 1u && sa_n < 14u && sa_said(sa_n - 1u, "Sombras: bajas.\nPuesto."));
+    SA(sa_n >= 1u && sa_n < 14u && sa_said(sa_n - 1u, "Shadows: low.\nApplied."));
     /* the last ten, the newest first */
-    SA(sa_page("\"last\":[[") && sa_page(",4,\"Sombras: bajas. Puesto. Para medirlo, quédate quieto 5 segundos antes y después de cambiarlo.\"]"));
+    SA(sa_page("\"last\":[[") && sa_page(",4,\"Shadows: low. Applied. To measure impact, stand still 5 seconds before and after changing it.\"]"));
     vt_bridge_detach();
 }
 static void test_sa_slow(void) {                    /* the console's side */
     uint32_t i;
-    sa_start(); sa_refuse = 1u; sa_set("lod_scale", "70"); sa_play(9u); SA(sa_n == 1u && sa_said(0u, "El juego la tiene en 70 %"));       /* not taken: once more */
+    sa_start(); sa_refuse = 1u; sa_set("lod_scale", "70"); sa_play(9u); SA(sa_n == 1u && sa_said(0u, "Active at 70%"));       /* not taken: once more */
     sa_refuse = 100u; sa_play(5u); sa_set("lod_scale", "80"); sa_play(30u); SA(sa_n == 1u && sa_refuse >= 97u); sa_refuse = 0u;
     sa_start(); sa_take = 180u;
     for (i = 0u; i < 5u; i++) { sa_set("lod_scale", i & 1u ? "80" : "70"); sa_play(8u); }
     SA(sa_n == 2u && strstr(fd_log, "no more of them in this run"));            /* twice, and then no more: nothing else may wait for them */
     SA(sa_page("\"lod_scale\":[4,"));                                         /* the page goes on */
     /* what he chose for the TV. The page and the log have all of it anyway */
-    sa_start(); sa_set("tv_msgs", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "Mensajes en la TV: solo lo importante."));
+    sa_start(); sa_set("tv_msgs", "1"); sa_play(6u); SA(sa_n == 1u && sa_said(0u, "TV notifications: important only."));
     sa_set("lod_scale", "90"); sa_play(8u); SA(sa_n == 1u && sa_page("\"lod_scale\":[4,"));
-    aj_ignore = 1u; sa_set("low_shadows", "1"); sa_play(20u); aj_ignore = 0u; SA(sa_n == 2u && sa_said(1u, "No quedó puesto"));
-    sa_btn = 0xc40u; sa_go(10u, 1); sa_btn = 0u; sa_play(6u); SA(sa_n == 3u && sa_said(2u, "30, como el juego."));
-    sa_set("tv_msgs", "0"); sa_play(6u); SA(sa_n == 4u && sa_said(3u, "ninguno.\nGuardado. Solo avisará de caídas y peligros."));
+    aj_ignore = 1u; sa_set("low_shadows", "1"); sa_play(20u); aj_ignore = 0u; SA(sa_n == 2u && sa_said(1u, "Not applied"));
+    sa_btn = 0xc40u; sa_go(10u, 1); sa_btn = 0u; sa_play(6u); SA(sa_n == 3u && sa_said(2u, "30, stock."));
+    sa_set("tv_msgs", "0"); sa_play(6u); SA(sa_n == 4u && sa_said(3u, "none.\nSaved. Only crashes and warnings will be shown."));
     aj_ignore = 1u; sa_set("low_shadows", "2"); sa_play(20u); aj_ignore = 0u; SA(sa_n == 4u);
     {   /* and it survives */
         struct vt_config c;
@@ -280,9 +280,9 @@ extern int vt_bridge_test_colours;
 static void test_sa_closed(void) {
     vt_bridge_test_colours = 0;
     sa_start(); sa_set("dark_edges", "1"); sa_play(20u);
-    SA(sa_n == 1u && sa_said(0u, "Franjas oscuras: quitar.\nNo quedó puesto. En tu copia del juego esto no llega a la imagen.") && sa_page("\"dark_edges\":[8,") && !strstr(sa_tv[0], "Comprobado"));
-    sa_n = 0u; sa_set("dark_edges", "0"); sa_play(8u); SA(sa_n == 1u && !strstr(sa_tv[0], "Comprobado") && sa_said(0u, "El juego usa las suyas."));
-    sa_n = 0u; sa_slide("saturation", 1.4f); sa_play(8u); SA(sa_n == 1u && sa_said(0u, "no llega a la imagen") && ev_ptr == FD_BASE + vt_profile_get()->taa2u_exec_rva);
+    SA(sa_n == 1u && sa_said(0u, "Dark bands: remove.\nNot applied. This does not reach the image on your copy of the game.") && sa_page("\"dark_edges\":[8,") && !strstr(sa_tv[0], "Verified"));
+    sa_n = 0u; sa_set("dark_edges", "0"); sa_play(8u); SA(sa_n == 1u && !strstr(sa_tv[0], "Verified") && sa_said(0u, "Using stock bands."));
+    sa_n = 0u; sa_slide("saturation", 1.4f); sa_play(8u); SA(sa_n == 1u && sa_said(0u, "does not reach the image") && ev_ptr == FD_BASE + vt_profile_get()->taa2u_exec_rva);
     vt_bridge_detach(); fd_st->cfg.xom_seen = 1u; sa_n = 0u; sa_set("dark_edges", "1"); sa_menu(6u); SA(sa_page("\"dark_edges\":[8,"));
     vt_bridge_test_colours = 1;
 }
@@ -292,25 +292,25 @@ static void test_sa_check(void) {
     /* the bands are ours, the colour is the game's own again: "it is written in every frame" would be about the bands */
     sa_start(); sa_set("dark_edges", "1"); sa_play(110u); sa_slide("saturation", 1.3f); sa_play(8u);
     sa_n = 0u; sa_slide("saturation", 1.0f); sa_play(8u);
-    SA(sa_n == 1u && sa_said(0u, "Saturación: 1,00.\nComprobado. Es el valor original") && !strstr(sa_tv[0], "cada cuadro"));
+    SA(sa_n == 1u && sa_said(0u, "Saturation: 1.00.\nVerified. At stock value") && !strstr(sa_tv[0], "every frame"));
     sa_n = 0u; sa_play(5u); vt_bridge_say_key("preset"); fd_st->cfg.preset = 0u; vt_sliders_from_preset(&fd_st->sliders, 0u); fd_st->cfg.sliders_custom = 0u;
     vt_build_shm(&fd_st->shm, 0u, &fd_st->sliders, fd_st->auto_lod); fd_st->on_live_update(fd_st); sa_play(8u);
-    SA(sa_n == 1u && sa_said(0u, "Perfil de color: original.\nComprobado. El juego dibuja con los suyos."));
+    SA(sa_n == 1u && sa_said(0u, "Color profile: original.\nVerified. Using stock colors."));
     /* one press is one answer: what else changes its state because of it is for the page */
     sa_start(); sa_set("reflex", "2"); sa_play(30u); sa_set("fg_mode", "1"); sa_play(8u);
     sa_n = 0u; sa_btn = 0xc40u; sa_go(10u, 1); sa_btn = 0u; sa_play(12u);
-    SA(sa_n == 1u && sa_said(0u, "Cuadros por segundo: 30, como el juego.\nComprobado.") && sa_page("\"fg_mode\":[7,") && sa_page("\"reflex\":[7,"));
+    SA(sa_n == 1u && sa_said(0u, "Frame rate: 30, stock.\nVerified.") && sa_page("\"fg_mode\":[7,") && sa_page("\"reflex\":[7,"));
     sa_n = 0u; sa_btn = 0xc40u; sa_go(1u, 1); sa_btn = 0u; sa_play(12u);
-    SA(sa_n == 1u && sa_said(0u, "Cuadros por segundo: de 30 a 60.\nComprobado.") && sa_page("\"fg_mode\":[4,"));
+    SA(sa_n == 1u && sa_said(0u, "Frame rate: 30 to 60.\nVerified.") && sa_page("\"fg_mode\":[4,"));
     /* four with the same end are one sentence */
     vt_bridge_detach(); sa_n = 0u; sa_set("low_bvh", "1"); sa_set("low_shadows", "1"); sa_set("low_volumetric", "1"); sa_set("lod_scale", "70"); sa_menu(6u);
-    SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. 4 cambios guardados.\nSe verán al abrir el juego."));
+    SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. 4 changes saved.\nTakes effect on next launch."));
     /* proven, not said yet, and the game closes */
     sa_start(); sa_set("low_shadows", "1"); sa_play(3u); SA(sa_n == 1u);
     sa_set("low_volumetric", "1");
     for (i = 0u; i < 12u && !sa_page("\"low_volumetric\":[4,"); i++) sa_go(1u, 1);
     SA(i < 12u && sa_n == 1u); vt_bridge_detach(); sa_menu(8u);
-    SA(sa_n == 2u && sa_said(1u, "Nubes y niebla: ligeras.\nSe verá al abrir el juego.") && !strstr(sa_tv[1], "antes de poder"));
+    SA(sa_n == 2u && sa_said(1u, "Clouds & fog: light.\nTakes effect when you launch the game.") && !strstr(sa_tv[1], "before it could"));
 }
 /* What a graphics setting gives (vt_gain.h), in the whole loop: said once, on the page with its hour, in the recording, gone with the game. */
 extern int vt_bridge_gain_json(char *buf, size_t cap);
@@ -351,45 +351,45 @@ static void test_sa_gain(void) {
     uint32_t i;
     sg_start(); SA(sg_page("{\"busy\":0,\"low_shadows\":[],\"low_reflections\":[],\"low_volumetric\":[],\"low_bvh\":[]}"));
     /* standing still: one notice, with the number, within seven seconds; the page keeps it beside its level */
-    t = vt_bridge_test_ms; sa_set("low_shadows", "4"); sg_go(10u, 1); SA(sa_n == 0u && sg_page("\"busy\":1") && sa_page("\"low_shadows\":[1,0,\"Puesto. Midiendo lo que ayuda: quédate quieto unos segundos.\",1]"));
-    sg_go(40u, 1); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. Sombras: sin trazado de rayos.\nPuesto. La tarjeta gráfica termina 4 ms antes en cada cuadro.") && sa_ms[0] - t <= 7000u);
+    t = vt_bridge_test_ms; sa_set("low_shadows", "4"); sg_go(10u, 1); SA(sa_n == 0u && sg_page("\"busy\":1") && sa_page("\"low_shadows\":[1,0,\"Applied. Measuring GPU impact: stand still for a few seconds.\",1]"));
+    sg_go(40u, 1); SA(sa_n == 1u && sa_said(0u, "ViceLua Tuner. Shadows: no ray tracing.\nApplied. The GPU finishes 4 ms faster per frame.") && sa_ms[0] - t <= 7000u);
     SA(sg_page("\"low_shadows\":[[4,1,4,") && sa_page("\"low_shadows\":[4,") && strstr(fd_log, "INFO gain: low_shadows 0->4: sooner"));
     /* back: the same difference from the other side; the row is still about level 4, and no level 0 */
-    sa_set("low_shadows", "0"); sg_go(50u, 1); SA(sa_n == 2u && sa_said(1u, "Sombras: originales.\nPuesto. La tarjeta gráfica termina 4 ms después en cada cuadro.") && sg_page("\"low_shadows\":[[4,1,4,") && !strstr(fd_log, "0->0"));
+    sa_set("low_shadows", "0"); sg_go(50u, 1); SA(sa_n == 2u && sa_said(1u, "Shadows: original.\nApplied. The GPU finishes 4 ms slower per frame.") && sg_page("\"low_shadows\":[[4,1,4,") && !strstr(fd_log, "0->0"));
     /* a level that gives nothing here, and one after it without the original in between */
-    sa_set("low_shadows", "1"); sg_go(50u, 1); SA(sa_n == 3u && sa_said(2u, "Sombras: bajas.\nPuesto. Aquí cambia menos de 1 ms en cada cuadro.") && sg_page("\"low_shadows\":[[1,3,0,"));
-    sa_set("low_shadows", "3"); sg_go(50u, 1); SA(sa_n == 4u && sa_said(3u, "mínimas.\nPuesto. La tarjeta gráfica termina 4 ms antes") && sg_page("[3,1,4,"));
+    sa_set("low_shadows", "1"); sg_go(50u, 1); SA(sa_n == 3u && sa_said(2u, "Shadows: low.\nApplied. Changes less than 1 ms per frame here.") && sg_page("\"low_shadows\":[[1,3,0,"));
+    sa_set("low_shadows", "3"); sg_go(50u, 1); SA(sa_n == 4u && sa_said(3u, "minimum.\nApplied. The GPU finishes 4 ms faster") && sg_page("[3,1,4,"));
     { char j[768]; vt_bridge_gain_json(j, sizeof(j)); const char *q = strstr(j, "[3,1,4,"); SA(q && strncmp(strchr(q, ']') - 2, ",1]", 3) == 0); }      /* against level 1 */
     /* the GPU has time to spare: that is said, and it does not take the place of a number */
     sa_set("low_shadows", "0"); sg_go(50u, 1); sg_tail = 4100u; sg_light = 4000u; sg_tail = 500u; sg_light = 0u; sg_go(50u, 1); sa_n = 0u;
-    sa_set("low_shadows", "4"); sg_go(50u, 1); SA(sa_n == 1u && sa_said(0u, "Puesto. Aquí no cambia el rendimiento: la tarjeta gráfica iba sobrada.") && sg_page("[4,1,4,"));
+    sa_set("low_shadows", "4"); sg_go(50u, 1); SA(sa_n == 1u && sa_said(0u, "Applied. No performance change here: GPU had headroom to spare.") && sg_page("[4,1,4,"));
     /* done with the commands afterwards: it is that much or more */
-    sg_start(); sg_light = 5400u; sa_set("low_shadows", "4"); sg_go(50u, 1); SA(sa_n == 1u && sa_said(0u, "Puesto. La tarjeta gráfica termina al menos 5 ms antes en cada cuadro.") && sg_page("\"low_shadows\":[[4,5,5,"));
+    sg_start(); sg_light = 5400u; sa_set("low_shadows", "4"); sg_go(50u, 1); SA(sa_n == 1u && sa_said(0u, "Applied. The GPU finishes at least 5 ms faster per frame.") && sg_page("\"low_shadows\":[[4,5,5,"));
     /* he moves while it measures: said at once, no number; the camera, and the thumb alone */
-    sg_start(); sa_set("low_shadows", "4"); sg_go(8u, 1); sg_move = 1u; sg_go(24u, 1); sg_move = 0u; SA(sa_n == 1u && sa_said(0u, "Puesto. Para medirlo, quédate quieto 5 segundos antes y después de cambiarlo.") && sg_page("\"low_shadows\":[]"));
-    sg_start(); fd_st->cfg.fg_measure = 1u; sg_go(20u, 1); sa_n = 0u; sa_set("low_shadows", "4"); sg_go(8u, 1); sg_stick = 90; sg_go(24u, 1); SA(sa_n == 1u && sa_said(0u, "quédate quieto 5 segundos antes") && sg_page("\"low_shadows\":[]"));
-    sg_stick = 12; sg_go(40u, 1); sa_n = 0u; sa_set("low_shadows", "0"); sg_go(50u, 1); sg_stick = 0; SA(sa_n == 1u && sa_said(0u, "4 ms después")); fd_st->cfg.fg_measure = 0u;      /* a thumb that only rests there */
+    sg_start(); sa_set("low_shadows", "4"); sg_go(8u, 1); sg_move = 1u; sg_go(24u, 1); sg_move = 0u; SA(sa_n == 1u && sa_said(0u, "Applied. To measure impact, stand still 5 seconds before and after changing it.") && sg_page("\"low_shadows\":[]"));
+    sg_start(); fd_st->cfg.fg_measure = 1u; sg_go(20u, 1); sa_n = 0u; sa_set("low_shadows", "4"); sg_go(8u, 1); sg_stick = 90; sg_go(24u, 1); SA(sa_n == 1u && sa_said(0u, "stand still 5 seconds before") && sg_page("\"low_shadows\":[]"));
+    sg_stick = 12; sg_go(40u, 1); sa_n = 0u; sa_set("low_shadows", "0"); sg_go(50u, 1); sg_stick = 0; SA(sa_n == 1u && sa_said(0u, "4 ms slower")); fd_st->cfg.fg_measure = 0u;      /* a thumb that only rests there */
     /* the road falls away at the same moment */
-    sg_start(); sg_light = 0u; sa_set("low_shadows", "4"); sg_sub = 57000u; sg_tail = 500u; sg_go(60u, 1); SA(sa_n == 1u && sa_said(0u, "Puesto. No se pudo medir: la calle cambió al mismo tiempo.") && sg_page("\"low_shadows\":[]"));
+    sg_start(); sg_light = 0u; sa_set("low_shadows", "4"); sg_sub = 57000u; sg_tail = 500u; sg_go(60u, 1); SA(sa_n == 1u && sa_said(0u, "Applied. Could not measure: the scene changed at the same time.") && sg_page("\"low_shadows\":[]"));
     /* something else at the same time */
-    sg_start(); sa_set("low_shadows", "4"); sg_go(6u, 1); sa_set("lod_scale", "70"); sg_go(60u, 1); SA(sa_n == 1u && sa_page("No se pudo medir: otra cosa cambió al mismo tiempo.") && sg_page("\"low_shadows\":[]"));
+    sg_start(); sa_set("low_shadows", "4"); sg_go(6u, 1); sa_set("lod_scale", "70"); sg_go(60u, 1); SA(sa_n == 1u && sa_page("Could not measure: another setting changed at the same time.") && sg_page("\"low_shadows\":[]"));
     /* two at once: one answer for both, and no level gets the number */
     sg_start(); vt_bridge_say_key("low_shadows"); vt_bridge_say_key("low_volumetric"); fd_st->cfg.low_shadows = 3u; fd_st->cfg.low_volumetric = 1u; fd_st->on_config_save(fd_st); sg_go(60u, 1);
-    SA(sa_n == 1u && sa_said(0u, "2 cambios:\nSombras: mínimas, puesto.\nNubes y niebla: ligeras, puesto.") && sa_page("Con los otros cambios, la tarjeta gráfica termina 4 ms antes") && sg_page("\"low_shadows\":[],\"low_reflections\":[],\"low_volumetric\":[]"));
+    SA(sa_n == 1u && sa_said(0u, "2 changes:\nShadows: minimum, applied.\nClouds & fog: light, applied.") && sa_page("With other changes, the GPU finishes 4 ms faster") && sg_page("\"low_shadows\":[],\"low_reflections\":[],\"low_volumetric\":[]"));
     /* in the pause menu, as he does it: in after 1.5 s of the world, measured against the seconds before the menu */
     sg_start(); sg_go(12u, 0); sa_set("low_shadows", "4"); sg_go(40u, 0); sa_n = 0u; t = vt_bridge_test_ms; sg_go(12u, 1); SA(g_vgame.gfx_mgr_mem[0x0d55u] == 0u && aj_flags == 1u);
-    sg_go(30u, 1); SA(sa_n == 1u && sa_said(0u, "termina 4 ms antes") && sa_ms[0] - t <= 9000u);
+    sg_go(30u, 1); SA(sa_n == 1u && sa_said(0u, "finishes 4 ms faster") && sa_ms[0] - t <= 9000u);
     /* back to a menu while it measures, for long */
-    sg_start(); sa_set("low_shadows", "4"); sg_go(8u, 1); sg_go(120u, 0); SA(sa_n == 1u && sa_said(0u, "Para medirlo, quédate quieto"));
+    sg_start(); sa_set("low_shadows", "4"); sg_go(8u, 1); sg_go(120u, 0); SA(sa_n == 1u && sa_said(0u, "To measure impact, stand still"));
     /* the game closes while it measures, and what was measured is gone with it */
     sg_start(); sa_set("low_shadows", "4"); sg_go(50u, 1); SA(sg_page("[4,1,4,")); sa_set("low_shadows", "0"); sg_go(8u, 1); vt_bridge_detach(); sa_menu(5u);
-    for (i = 0u; i < sa_n; i++) SA(!strstr(sa_tv[i], "después en cada cuadro"));
+    for (i = 0u; i < sa_n; i++) SA(!strstr(sa_tv[i], "slower per frame"));
     SA(sg_page("{\"busy\":0,\"low_shadows\":[],")); sa_open(); sa_menu(10u); sg_go(80u, 1); SA(sg_page("\"low_shadows\":[],"));
     /* refused: no number about something that is not there */
-    sg_start(); aj_ignore = 1u; sa_set("low_shadows", "4"); sg_go(80u, 1); aj_ignore = 0u; SA(sa_said(sa_n - 1u, "No quedó puesto.") && sg_page("\"low_shadows\":[]"));
+    sg_start(); aj_ignore = 1u; sa_set("low_shadows", "4"); sg_go(80u, 1); aj_ignore = 0u; SA(sa_said(sa_n - 1u, "Not applied.") && sg_page("\"low_shadows\":[]"));
     /* something of the game's own in the pending copy */
     sg_start(); g_vgame.gfx_mgr_mem[0x0c90u + GFX_P] ^= 3u; sa_set("low_shadows", "4"); sg_go(120u, 1);
-    SA(aj_flags == 0u && sa_said(sa_n - 1u, "No quedó puesto. También cambiaría otros ajustes del juego. Cierra su menú de ajustes y prueba otra vez.")); g_vgame.gfx_mgr_mem[0x0c90u + GFX_P] ^= 3u;
+    SA(aj_flags == 0u && sa_said(sa_n - 1u, "Not applied. Would also overwrite other game settings. Close the in-game settings menu and try again.")); g_vgame.gfx_mgr_mem[0x0c90u + GFX_P] ^= 3u;
     vt_bridge_detach();
     memset(fd_mem + FG_JIT_OFF, 0, sizeof(struct fg_jit));
 }

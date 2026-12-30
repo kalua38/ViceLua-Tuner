@@ -215,7 +215,7 @@ int main(void) {
         run(700); assert(L.state == LK_OFF && *q(DATA + LK_PTR_OFF) == BASE + vt_profile_get()->taa2u_exec_rva); stock();
         bands = 1; run(1000); assert(BANDS_OK()); playing = 0; bands = 0; run(1000); assert(L.state == LK_OFF); stock(); playing = 1;
         bands = 1; run(1000); daemon_new(); run(500); assert(BANDS_OK()); daemon_new(); bands = 0; run(1000); assert(L.state == LK_OFF); stock();
-        /* the game falls within the minute: the next one is left alone until he chooses Original and Quitar */
+        /* the game falls within the minute: the next one is left alone until he chooses Original and Remove */
         remove(FILEN); game(); HOUR(2, 2, 0.0f); bands = 1; run(5000); assert(BANDS_OK());
         game(); HOUR(2, 2, 0.0f); assert(L.state == LK_HELD); run(20000); assert(writes == 0 && has()); stock(); bands = 0; run(300); assert(!has()); bands = 1; run(1000); assert(L.state == LK_ON && BANDS_OK());
         run(1000); lk_closed(&L); game(); HOUR(2, 2, 0.0f); run(1000); assert(L.state == LK_ON && BANDS_OK()); remove(FILEN);     /* closed by him: not that */

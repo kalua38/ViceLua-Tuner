@@ -1,4 +1,4 @@
-/* Host self-check for "Vineta de abajo" in the daemon's real loop (vt_bridge_poll) over the pretend game of test_vigmod.c, when
+/* Host self-check for "Bottom vignette" in the daemon's real loop (vt_bridge_poll) over the pretend game of test_vigmod.c, when
  * things go wrong: reads that fail for a moment, no memory map, writes the game refuses, a full disk, a new daemon, a game
  * that ends. After "Original" every number has to be the game's own. From src/:
  * cc -Wall -Wextra -Werror -Wno-unused-function -O1 -fsanitize=address,undefined -DHOST_TEST -I. -Icore -Ifg -Ilfc -Ivt tests/test_vigloop.c core/build_profile.c
@@ -88,7 +88,7 @@ static int times(const char *t) { int n = 0; for (char *p = said; (p = strstr(p,
 static void disk(long n) { struct rlimit c = lim; if (n) c.rlim_cur = (rlim_t)n; fflush(stdout); setrlimit(RLIMIT_FSIZE, &c); }
 static void table(uint64_t t) { memcpy(at(BASE + VM_RVA_TABLE, 8u), &t, 8u); }
 
-static void l_only(void) {                          /* "Quitar" is the gradient and nothing else, and it searches nothing */
+static void l_only(void) {                          /* "Remove" is the gradient and nothing else, and it searches nothing */
     static const int N[6][2] = { { 0, 0 }, { 500, 0 }, { 0, 6 }, { 0, 2 }, { 500, 6 }, { 500, 8 } };
     for (uint32_t v = 0u; v < 6u; v++) {
         fresh(0u); add(100u, 1, VM_SIG[0].it, 11, 1); add(101u, 1, VM_SIG[0].it, 11, 1);
@@ -170,7 +170,7 @@ static void l_ends(void) {                          /* the game ends at any mome
     }
     fresh(4); dead = 1; g_st.game_attached = 0; vt_bridge_detach(); game(78); segs(60);
     assert(hw == 0u && !strcmp(vg_state_name(&g_grad), "held") && !strcmp(vm_state_name(&g_edges), "held"));                /* still on: hands off */
-    op(0); loops(2); op(4); segs(20); assert(is(500, 2));                                                                  /* Original, Quitar */
+    op(0); loops(2); op(4); segs(20); assert(is(500, 2));                                                                  /* Original, Remove */
     dead = 1; g_st.game_attached = 0; vt_bridge_detach(); op(0); game(79); segs(5); op(4); segs(20); assert(is(500, 2));    /* Original while it was closed: once is enough */
     op(0); segs(5); assert(is(0, 0));
 }
@@ -190,7 +190,7 @@ static void l_told(void) {                          /* after a quick end: the pa
     fresh(1); vt_bridge_edges_json(j, sizeof(j)); assert(is(500, 0) && strstr(j, "\"changed\":500,\"mark\":1}")); segs(70); vt_bridge_edges_json(j, sizeof(j)); assert(!strstr(j, "mark"));
     ends(); vt_bridge_edges_json(j, sizeof(j)); assert(!strstr(j, "held")); game(78); g_fell_ms = 0u; segs(30); assert(is(500, 0) && !tv_n);          /* a good minute: nothing to say */
     ends(); vt_bridge_edges_json(j, sizeof(j)); assert(strstr(j, "\"state\":\"next_held\""));
-    new_vt(); game(79); g_fell_ms = 0u; segs(18); assert(!tv_n); segs(5); assert(hw == 0u && tv_n == 1 && strstr(tv, "Las franjas oscuras se dejan como estaban")); segs(300); assert(tv_n == 1);
+    new_vt(); game(79); g_fell_ms = 0u; segs(18); assert(!tv_n); segs(5); assert(hw == 0u && tv_n == 1 && strstr(tv, "Dark bands were reset to stock")); segs(300); assert(tv_n == 1);
     ends(); vt_bridge_edges_json(j, sizeof(j)); assert(strstr(j, "next_held")); new_vt(); game(80); g_fell_ms = 0u; segs(100); assert(hw == 0u && tv_n == 1);
     op(0); segs(3); op(1); segs(20); assert(is(500, 0) && tv_n == 1); ends(); op(0); game(81); g_fell_ms = 0u; segs(60); assert(hw == 0u && tv_n == 1 && !file("degradado.sav"));       /* he has it on Original now */
     g_io.notify_fn = NULL;
@@ -268,7 +268,7 @@ static void l_keys(void) {
     new_vt(); g_edges_open = 1; sky_segs(130, 0.1f); assert(is(500, 1)); sky_segs(20, 0.8f); assert(is(500, 2));            /* a new daemon: back, and again */
     op(0); sky_segs(6, 0.1f); assert(is(0, 0) && !file("llaves.sav") && !file("degradado.sav"));
 }
-static void l_wish(void) {                          /* no_vignette=1 from before, and dark_edges=1 from before revision 4: the game's own bands, until he chooses "Quitar" */
+static void l_wish(void) {                          /* no_vignette=1 from before, and dark_edges=1 from before revision 4: the game's own bands, until he chooses "Remove" */
     static const char OLD[] = "cfg_rev=2\nxom_seen=1\nhz_seen=60\nfg=1\nfg_mode=3\nno_vignette=1\n";
     struct vt_config keep = g_st.cfg;
     FILE *f;
@@ -280,7 +280,7 @@ static void l_wish(void) {                          /* no_vignette=1 from before
     assert(!vt_config_set_kv(&g_st.cfg, "dark_edges", "1") && vt_config_save(&g_st.cfg, "./w.cfg") == 0); vt_bridge_reload_config(); assert(g_st.cfg.dark_edges == 1u);     /* chosen again: it stays */
     vt_bridge_detach(); game(177); vt_bridge_attach_ex(177u, BASE, 1);
     segs(59); assert(hw == 0u); segs(6); assert(is(500, 0) && file("degradado.sav"));
-    /* the game ends within the minute: the next one is left alone, and Original and Quitar bring it back */
+    /* the game ends within the minute: the next one is left alone, and Original and Remove bring it back */
     dead = 1; vt_bridge_detach(); game(78); vt_bridge_reload_config(); segs(60);
     assert(g_st.cfg.dark_edges == 1u && hw == 0u && !strcmp(vg_state_name(&g_grad), "held") && times("the last game ended within a minute") == 1);
     assert(!vt_config_set_kv(&g_st.cfg, "dark_edges", "0") && !g_st.cfg.edges_auto); g_st.on_config_save = on_config_save_cb; g_st.on_config_save(&g_st);
@@ -337,7 +337,7 @@ static void l_look(void) {
     g_st.cfg.preset = 2u; look_once(); assert(g_st.cfg.preset == 2u); remove("./colores.v1"); on_live_update_cb(&g_st); look_once(); assert(g_st.cfg.preset == 2u);
     g_cfg_save_dirty = 0; g_st.cfg = keep; g_st.xom_fg_active = 0; g_st.xom_fg_data_va = 0u; g_edges_open = 1; lk_ask(1.0f); g_xom_drawing = 1; g_look.pid = 0u;
 }
-/* "Quitar" with frame generation in the game: the bands go through the colours; no search, not a write into the weathers. The game's own numbers are
+/* "Remove" with frame generation in the game: the bands go through the colours; no search, not a write into the weathers. The game's own numbers are
  * read where ours never are. What the numbers do on the way is in test_look.c. */
 static uint64_t lk_img(int k) { static const uint64_t O[3] = { 0x3000u, 0x3200u, 0x3300u }; return (LKC & ~0x3fffull) + O[k]; }
 static void band_hour(float top, float mid, float low) {
@@ -455,7 +455,7 @@ static void l_far(void) {
     g_edges_maps = 0; g_io = was;
 }
 int main(int argc, char **argv) {
-    static const struct { const char *name; void (*f)(void); } C[] = { { "only where the memory map allows it", l_far }, { "Quitar is the gradient and nothing else", l_only }, { "what does not read for a moment", l_unread },
+    static const struct { const char *name; void (*f)(void); } C[] = { { "only where the memory map allows it", l_far }, { "Remove is the gradient and nothing else", l_only }, { "what does not read for a moment", l_unread },
         { "writes that are refused", l_refused }, { "more memory pieces than room", l_crowd }, { "a full disk", l_disk }, { "the game ends", l_ends }, { "the user closes it", l_closed }, { "a quick end is told once", l_told }, { "the colours", l_look }, { "the bands go through the colours", l_bands }, { "nothing while the game loads", l_loading }, { "another saved game", l_saves }, { "the layer over the weathers", l_keys }, { "asked for with no_vignette=1", l_wish }, { "Original writes nothing", l_original } };
     struct vt_bridge_io b = { 0 };
     H = calloc(1, HEAPN); D = calloc(1, DATA_N);

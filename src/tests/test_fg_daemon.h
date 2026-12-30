@@ -123,7 +123,7 @@ static uint8_t fq_lib[0x9000];
 static int im_lie(uint8_t *o, uint32_t n);
 static uint64_t fd_rd_nothing;                      /* a read here says "fine" and copies nothing */
 static int      fd_rd_none;                         /* 1 = the same everywhere, 2 = in our own memory: a game that is closing, on the console for up to a second */
-static int    (*fd_more_rd)(uint64_t a, uint8_t *o, uint32_t n);            /* more of the game: test_ajustes.h */
+static int    (*fd_more_rd)(uint64_t a, uint8_t *o, uint32_t n);            /* more of the game: test_settings.h */
 static int    (*fd_more_wr)(uint64_t a, const uint8_t *d, uint32_t n);
 static int fd_rd(uint32_t pid, uint64_t a, uint8_t *o, uint32_t n) {
     const struct vt_build_profile *prof = vt_profile_get();
@@ -596,7 +596,7 @@ static void fd_notice(const char *fmt, ...) {
     if (fd_notice_to) *fd_notice_to += fd_notice_us;
     fd_said_ms = vt_bridge_test_ms;
     if (getenv("TVV")) printf("  [%lu.%lu s] %.*s\n", vt_bridge_test_ms / 1000u, vt_bridge_test_ms % 1000u / 100u, (int)strcspn(fd_said, "\n"), fd_said);
-    if (strstr(fd_said, "guarda la partida"))
+    if (strstr(fd_said, "save your game now"))
         fd_save_ms = vt_bridge_test_ms;
 }
 static struct vt_state *fd_st;
@@ -842,7 +842,7 @@ static void test_fg_follow_brake(void) {
     vt_bridge_test_nap = NULL;
 }
 
-#include "test_un_modo.h"
+#include "test_one_mode.h"
 
 /* fg_even= by hand: a byte of the control words that every other build reads as depth_fx, so only the runtime for 60 Hz gets it. */
 static void test_fg_even(void) {
@@ -1159,7 +1159,7 @@ static void test_fg_layer_bridge(void) {
 static char fd_trace_path[128];
 #include "test_fg_image.h"
 #include "test_fg_order.h"
-#include "test_ajustes.h"
+#include "test_settings.h"
 #include "test_fg_hurry.h"
 #include "test_fg_soft.h"
 #ifdef VT_HAS_SHKIT
@@ -1259,7 +1259,7 @@ static void test_fg_daemon(void) {
 #endif
     if (fd_st && fd_st->game_attached)
         vt_bridge_detach();
-    FD_RUN(test_ajustes, );
+    FD_RUN(test_settings, );
 #ifdef VT_HAS_SHKIT
     FD_RUN(test_say, );
     FD_RUN(test_vicelua, );

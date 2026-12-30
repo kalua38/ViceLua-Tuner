@@ -241,7 +241,7 @@ static int tr_rd_step(uint64_t a, uint8_t *o, uint32_t n) {
     return 0;
 }
 
-/* ---- reads a file back, the way tools/lee_traza.py does ---- */
+/* ---- reads a file back, the way tools/read_trace.py does ---- */
 struct tr_back {
     uint32_t pieces, first, last, frames, flips, fills, marks, sets, lost, no_wait, no_sub, no_done, no_pass, no_rho, wrong, size, sticks, turns, wrong_k;
     uint32_t kinds[4], why[8];

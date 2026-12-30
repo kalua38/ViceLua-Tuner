@@ -1,7 +1,7 @@
 # Build the PS5 payload (ps5-payload-sdk)
 #   export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
 #   make                             -> "ViceLuaTuner.elf"
-#   make send PS5_HOST=IP-DE-TU-PS5   -> push to elfldr (port 9021)
+#   make send PS5_HOST=YOUR-PS5-IP   -> push to elfldr (port 9021)
 PS5_HOST ?= ps5
 PS5_PORT ?= 9021
 

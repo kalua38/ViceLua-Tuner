@@ -1,5 +1,5 @@
-/* test_un_modo.h -- one mode on his kind of copy, and L1 + R1 + down that only switches off when it is held. Included by test_fg_daemon.h; the evening of his
- * own file is test_un_modo_evening.h. */
+/* test_one_mode.h -- one mode on his kind of copy, and L1 + R1 + down that only switches off when it is held. Included by test_fg_daemon.h; the evening of his
+ * own file is test_one_mode_evening.h. */
 #define UM_OFF 0xc40u                                   /* L1 + R1 + down */
 static uint32_t um_pads = 1u;                           /* 0: the game does not read its pad, and what it read last stands there */
 static void um_go(uint32_t ms, uint32_t every, uint32_t btns) {

@@ -159,7 +159,7 @@ static int sy_ctrl(struct fg_rt_ctrl *c) {              /* what the runtime in t
     return 1;
 }
 /* The means over up to ten seconds of play. The first second after a menu, a change or the start of a game does not count: the images have only
- * begun. Nor does the last one before a menu, which is half a menu: the newest second waits (hold) until the next one is play as well. ("Crea 21 imágenes por segundo" was
+ * begun. Nor does the last one before a menu, which is half a menu: the newest second waits (hold) until the next one is play as well. ("Creates 21 images per second" was
  * such a second, said once and never again.) */
 #define RT_N 10u
 static struct { uint32_t n, at, skip, hold[3], d[RT_N], gen[RT_N], real[RT_N]; unsigned long from; uint64_t frames; } g_rate;

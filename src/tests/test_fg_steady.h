@@ -239,7 +239,7 @@ static void test_fg_steady_bridge(void) {
     fd_said[0] = 0; vt_bridge_detach();
     if (getenv("SBV")) printf("said: %s\n", fd_said);
     assert(!c->lag_steady && !c->lag_soft && !c->lag_stay && !c->lag_mark && !c->fg_fell && !c->fg_odd && c->fg_copy == 4u && c->fg_best);
-    assert(strstr(fd_said, "ajustes nuevos de respuesta del mando") && strstr(fd_log, "lag_steady, lag_soft and lag_stay are 0 again") && sb_has("\"mark\":0,\"fell\":1}"));
+    assert(strstr(fd_said, "new input lag tuning") && strstr(fd_log, "lag_steady, lag_soft and lag_stay are 0 again") && sb_has("\"mark\":0,\"fell\":1}"));
     vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && !d.lag_steady && !d.lag_soft && !d.lag_mark && !d.lag_ok && sb_file("lag_steady=0\nlag_soft=0\nlag_stay=0\nlag_mark=0\n") && !sb_file("lag_ok="));
     vt_bridge_reload_config();
     /* the console went off with the mark on the disk: the next start of the daemon switches them off */
@@ -298,7 +298,7 @@ static void test_fg_steady_bridge(void) {
     /* that game ends by itself (a crash, the console switched off): nothing of the lag is taken away and nothing is said about it; the file keeps them */
     fd_said[0] = 0; vt_bridge_detach();
     if (getenv("SBV")) printf("said after the proven game ended by itself: %s\n", fd_said);
-    assert(c->lag_steady == 1u && c->lag_ok == 1u && !c->lag_mark && !strstr(fd_said, "respuesta del mando") && !strstr(fd_said, "input lag") && !strstr(fd_log, "are 0 again"));
+    assert(c->lag_steady == 1u && c->lag_ok == 1u && !c->lag_mark && !strstr(fd_said, "new input lag tuning") && !strstr(fd_said, "input lag") && !strstr(fd_log, "are 0 again"));
     vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && d.lag_steady == 1u && d.lag_ok == 1u && !d.lag_mark && sb_file("lag_mark=0\nlag_ok=1\n"));
     /* all off by hand: no leftover in the file */
     fd_post("lag_steady", "0"); fd_post("lag_soft", "0"); assert(!c->lag_ok && !c->lag_mark); vt_bridge_poll(0); assert(sb_file("lag_steady=0\nlag_soft=0\nlag_stay=0\nlag_mark=0\n") && !sb_file("lag_ok="));
@@ -360,6 +360,6 @@ static void test_fg_steady_default(void) {
     assert(t->lift_us == FG_STEADY_LIFT_US && sb_wr[0] == 1u && sb_has("\"steady\":{\"set\":1,\"in\":1,\"acting\":1,") && sb_has("\"mark\":0,\"fell\":0}") && sb_has("\"soft\":{\"key\":1,"));
     vt_bridge_poll(0); assert(vt_config_load(&d, fd_path) == 0 && d.lag_steady == 1u && d.lag_soft == 1u && d.lag_ok == 1u && !d.lag_mark);
     fd_said[0] = 0; vt_bridge_detach();
-    assert(c->lag_steady == 1u && c->lag_soft == 1u && c->lag_ok == 1u && !c->lag_mark && !strstr(fd_said, "respuesta del mando") && !strstr(fd_log, "are 0 again"));
+    assert(c->lag_steady == 1u && c->lag_soft == 1u && c->lag_ok == 1u && !c->lag_mark && !strstr(fd_said, "input lag") && !strstr(fd_log, "are 0 again"));
     ev_end();
 }

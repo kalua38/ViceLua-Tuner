@@ -1,4 +1,4 @@
-/* test_ajustes.h -- the settings of the page on a protected copy, in the daemon's real loop: motion blur stays off, and the graphics that
+/* test_settings.h -- the settings of the page on a protected copy, in the daemon's real loop: motion blur stays off, and the graphics that
  * were saved go into the game by themselves once he plays, not before, and not again after a fall. The game is the one of
  * test_fg_daemon.h, which includes this, with the settings of the one in test_hardening.c. */
 #define AJ_P1  0x200010000ull
@@ -282,7 +282,7 @@ static void test_aj_stale(void) {
     g_vgame.gfx_mgr_mem[0x0c90u + GFX_P] ^= 3u; aj_play(5u); assert(aj_flags == 0u || (aj_flags == 1u && aj_marked == 1u));
     vt_bridge_detach();
 }
-static void test_ajustes(void) {
+static void test_settings(void) {
     vt_profile_set(vt_profile_by_index(1));
     vt_bridge_test_config = fd_path;
     fd_wr_kit_only = 0;

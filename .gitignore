@@ -8,6 +8,7 @@ src/*.o
 src/*.bin
 src/*.elf
 src/fg_shaderx_blob.h
+src/fg_tint_blob.h
 src/*.shx
 src/*.sho
 src/*.sum
@@ -16,3 +17,6 @@ src/*.sum
 .DS_Store
 __pycache__/
 *.pyc
+
+# Host test output
+build/

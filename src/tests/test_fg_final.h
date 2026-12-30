@@ -133,7 +133,7 @@ static void test_fg_final_evenings(void) {
                 if (s == 200u) { fq_passes = 3u; } else if (s == 210u) { assert(fd_kit->tail); fq_passes = 2u; }      /* Focus, without a trial of its own */
             }
             ev_heavy = 0u; kb_on = 0u; fq_after = NULL; fq_after_with = NULL;
-            assert(fd_said_n == 1u && fd_json("\"trial\":0") && fd_json("\"say\":\"Trabajando.\""));
+            assert(fd_said_n == 1u && fd_json("\"trial\":0") && fd_json("\"say\":\"Active.\""));
             assert(vt_bridge_trials_json(j, sizeof(j)) > 0 && strstr(j, "\"next\":[]") && vt_bridge_best_json(j, sizeof(j)) > 0 && strstr(j, "{\"on\":1,\"set\":31,\"here\":1,\"fell\":0,\"odd\":0,") && FQ_LANE->clocks == 1u && !c->fg_measure);
             assert(vt_bridge_rec_json(j, sizeof(j)) > 0 && strstr(j, "\"on\":0"));
             { uint32_t st = 0u; assert(vt_bridge_best_json(j, sizeof(j)) > 0 && sscanf(strstr(j, "\"steady_s\":"), "\"steady_s\":%u", &st) == 1 && st >= 350u); }     /* what the view waits for */
@@ -162,10 +162,10 @@ static void test_fg_final_lane(void) {
         if (!game) vt_bridge_test_agc[0] = vt_bridge_test_agc[1] = 0ull;
         ff_play(150u);
         assert(vt_bridge_best_json(b, sizeof(b)) > 0 && strstr(b, "{\"on\":1,") && c->fg_queue && !c->fg_fell);
-        assert(fd_said_n == was + !game && !!strstr(b, "falta la vía rápida") == !game && !!strstr(b, "Todo está puesto.") == !!game);
-        if (!game) assert(!strcmp(fd_said, "ViceLua Tuner. La vía rápida no entró esta vez.\nCierra el juego y ábrelo de nuevo."));
+        assert(fd_said_n == was + !game && !!strstr(b, "Fast GPU queue did not engage this session") == !game && !!strstr(b, "All enhancements active.") == !!game);
+        if (!game) assert(!strcmp(fd_said, "ViceLua Tuner. Fast GPU queue did not engage this time.\nClose and reopen the game."));
         ev_close();
-        assert(!c->fg_fell && !c->fg_odd && vt_bridge_best_json(b, sizeof(b)) > 0 && !strstr(b, "vía rápida"));
+        assert(!c->fg_fell && !c->fg_odd && vt_bridge_best_json(b, sizeof(b)) > 0 && !strstr(b, "Fast GPU queue"));
     }
     ev_end();
     vt_bridge_test_colours = 1;
@@ -221,16 +221,16 @@ static void test_fg_final_beside(void) {
         }
         assert(vt_bridge_best_json(b, sizeof(b)) > 0 && strstr(b, "{\"on\":1,") && c->fg_queue && !c->fg_fell && !c->fg_queue_dead);
         if (game != 1u && game != 3u) {
-            assert(fd_said_n == was && strstr(b, "Todo está puesto.") && !strstr(b, "vía rápida"));
+            assert(fd_said_n == was && strstr(b, "All enhancements active.") && !strstr(b, "Fast GPU queue"));
             assert(strstr(fd_log, "lies beside 0x800000000 (SubmitAcb 0x800386a10, code 0x800384000..0x800390000, then 0x800390000)") && fq_count("lies beside 0x800000000") == 1u);
             assert(strstr(fd_log, "fg_queue: in use | queue 2f, 10 of 10 words came back") && !strstr(fd_log, "fg_queue: look:") && fq_count("no table of queues found") == 1u);
             assert(FQ_LANE->queue == FG_BEST_QUEUE && fq_trace_has("\"queue\":47,\"queue_state\":\"in use\"") && fq_ran[FG_BEST_QUEUE] - ran > 3000u);
         } else {
-            assert(fd_said_n == was + 1u && strstr(b, "falta la vía rápida") && !strcmp(fd_said, "ViceLua Tuner. La vía rápida no entró esta vez.\nCierra el juego y ábrelo de nuevo."));
+            assert(fd_said_n == was + 1u && strstr(b, "Fast GPU queue did not engage this session") && !strcmp(fd_said, "ViceLua Tuner. Fast GPU queue did not engage this time.\nClose and reopen the game."));
             assert(!strstr(fd_log, "lies beside") && !strstr(fd_log, "fg_queue: in use") && strstr(fd_log, "fg_queue: look:") && !FQ_LANE->queue && fq_trace_has("\"queue_state\":\"not found\"") && fq_ran[FG_BEST_QUEUE] == ran);
         }
         ev_close();
-        assert(!c->fg_fell && !c->fg_odd && vt_bridge_best_json(b, sizeof(b)) > 0 && !strstr(b, "vía rápida"));
+        assert(!c->fg_fell && !c->fg_odd && vt_bridge_best_json(b, sizeof(b)) > 0 && !strstr(b, "Fast GPU queue"));
     }
     vt_bridge_test_agc[2] = 0ull;
     ev_end();
@@ -272,16 +272,16 @@ static void test_fg_final_falls(void) {
             if (k == 2u) { fd_pid++; fd_attach(FG_COPY_BYTES); vt_bridge_test_ms += 5000u; vt_bridge_detach(); vt_bridge_reload_config(); }
             assert(fd_said_n == was + 1u);
             if (k != 1u) { ff_tell("TV"); ff_n = fd_said_n - 1u; }
-            assert(strstr(fd_said, turn == 1u ? "Todo sigue encendido." : "modo básico"));
+            assert(strstr(fd_said, turn == 1u ? "Everything stays on." : "basic mode"));
             assert(vt_config_load(&d, fd_path) == 0 && !d.fg_run && d.fg_fell == turn - 1u && d.fg_odd == (turn == 1u) && d.fg_copy == (turn == 1u ? 4u : 0u));
-            assert(vt_bridge_best_json(b, sizeof(b)) > 0 && strstr(b, turn == 1u ? "\"fell\":0,\"odd\":1," : "{\"on\":0,") && strstr(b, turn == 1u ? "Todo sigue encendido." : "modo básico"));
+            assert(vt_bridge_best_json(b, sizeof(b)) > 0 && strstr(b, turn == 1u ? "\"fell\":0,\"odd\":1," : "{\"on\":0,") && strstr(b, turn == 1u ? "Everything stays on." : "basic mode"));
         }
         /* the next game: the basic image, nothing of the rest, and no word more */
         assert(c->fg_fell && !c->fg_best && !c->fg_copy && !c->fg_image && !vt_bridge_wants_copies());
         i = fd_said_n;
         ev_open();
         for (turn = 0u; turn < 120u; turn++) { ff_play(1u); assert(!ev_acts() && fd_pace() == 50u && !c->fg_run); }
-        assert(fd_said_n == i && fd_json("quedó el modo básico") && vt_bridge_best_json(b, sizeof(b)) > 0 && strstr(b, "{\"on\":0,"));
+        assert(fd_said_n == i && fd_json("basic mode is active") && vt_bridge_best_json(b, sizeof(b)) > 0 && strstr(b, "{\"on\":0,"));
         /* he switches it on again: any of these brings all of it back. In this game there is no memory for the copies, in the next one there is */
         fd_post(k == 0u ? "fg_now" : k == 1u ? "fg_image" : "fg_copy", "1");
         assert(!c->fg_fell && c->fg_copy == 4u && c->fg_image && c->fg_queue && c->fg_ui && c->fg_tune && c->fg_best && c->fg_run == fd_pid);
@@ -299,7 +299,7 @@ static void test_fg_final_falls(void) {
     for (turn = 0u; turn < 2u; turn++) { ev_open(); ff_play(30u); ev_close(); assert(!c->fg_odd); ev_open(); ff_play(30u); ff_off(0); c = vt_bridge_config(); assert(!c->fg_fell && c->fg_odd == 1u); }
     ff_new("a new ViceLua Tuner takes over, the game goes on");
     ev_open(); ff_play(60u); ff_off(1); c = vt_bridge_config();
-    assert(!c->fg_fell && c->fg_odd == 1u && c->fg_copy == 4u && c->fg_run && !strstr(fd_said, "partida"));
+    assert(!c->fg_fell && c->fg_odd == 1u && c->fg_copy == 4u && c->fg_run && !strstr(fd_said, "session"));
     fd_st->cfg.fg_run = 0u;
     /* a newer thing is on trial: that one is told of, and the proven image stays without a count, however often */
     for (turn = 0u; turn < 3u; turn++) {
@@ -312,7 +312,7 @@ static void test_fg_final_falls(void) {
         if (turn == 1u) fd_st->cfg.gfx_start_mark = 1u;
         assert(vt_config_save(&fd_st->cfg, fd_path) == 0);
         if (turn == 0u) { ff_off(0); c = vt_bridge_config(); } else { vt_bridge_detach(); ff_tell("TV"); }
-        assert(strstr(fd_said, turn == 0u ? "Se apagó el campo de visión" : turn == 1u ? "Se apagaron los ajustes al abrir" : "Todo sigue encendido."));
+        assert(strstr(fd_said, turn == 0u ? "Field of view was turned off" : turn == 1u ? "Boot graphics tweaks were turned off" : "Everything stays on."));
         assert(!c->fg_fell && c->fg_copy == 4u && c->fg_odd == (turn == 2u) && (c->view_mark == 2u) == (turn != 1u));
     }
     /* the queue does not answer: said, out for this game, and the second time for good */
@@ -323,7 +323,7 @@ static void test_fg_final_falls(void) {
         ev_open();
         vt_bridge_test_nap = NULL;                      /* it would give every pass its answer */
         ff_play(40u);
-        assert(fd_said_n == 2u && strstr(fd_said, "la vía rápida no respondió") && !FQ_LANE->queue && c->fg_queue_dead == k && c->fg_queue == (k == 1u));
+        assert(fd_said_n == 2u && strstr(fd_said, "fast GPU queue stopped responding") && !FQ_LANE->queue && c->fg_queue_dead == k && c->fg_queue == (k == 1u));
         vt_bridge_test_nap = fd_sleep;
         ev_close();
     }
@@ -335,7 +335,7 @@ static void test_fg_final_falls(void) {
     ff_new("the console cannot write");
     strcat(fd_path, "/x"); ev_deaf = 1u;
     ev_open(); ff_play(60u);
-    assert(!ev_acts() && !c->fg_run && strstr(fd_said, "no se pudo guardar") && fd_said_n == 2u);
+    assert(!ev_acts() && !c->fg_run && strstr(fd_said, "could not save") && fd_said_n == 2u);
     fd_path[strlen(fd_path) - 2u] = 0; ev_deaf = 0u;
     ev_close();
     ev_end();
@@ -382,7 +382,7 @@ static void test_fg_final_others(void) {
         if (k == 4u) vt_profile_set(vt_profile_by_index(0));
         ev_open();
         for (s = 0u; s < 60u; s++) { fq_play(1u); if (getenv("FFV") && (ev_acts() || c->fg_run || c->fg_best)) printf("k %u acts %d run %u best %u\n", k, ev_acts(), c->fg_run, c->fg_best); assert(!ev_acts() && !c->fg_run && !c->fg_best); }
-        assert(c->fg_copy == 4u && !c->fg_fell && fd_json("solo funciona el modo básico"));
+        assert(c->fg_copy == 4u && !c->fg_fell && fd_json("Only basic mode is supported"));
         vt_bridge_detach();
         assert(!c->fg_fell);
         xom_fg_test_build = FG_BEST_CODE ^ FG_ONLY60_ID; xom_fg_test_part[1] = FG_BEST_PRE;
@@ -400,9 +400,9 @@ static void test_fg_final_longest(void) {
     for (k = 0u; k < 2u; k++) {                         /* 0: the settings at the start are to blame; 1: the size of the picture, which he can choose on the page */
         fd_put(t, (size_t)snprintf(t, sizeof(t), his, k ? 2u : 0u));
         fd_daemon();
-        assert(vt_bridge_best_json(b, sizeof(b)) < (int)sizeof(b) && strstr(b, k ? "vuelve a la original. Lo demás sigue encendido.\"}" : "Lo demás sigue encendido.\"}"));
+        assert(vt_bridge_best_json(b, sizeof(b)) < (int)sizeof(b) && strstr(b, k ? "reverted to Original. Everything else stays on.\"}" : "Everything else stays on.\"}"));
         vt_bridge_ready_text("http://192.168.100.100:61600", r, sizeof(r));
-        assert(strstr(r, "Lo demás sigue encendido."));
+        assert(strstr(r, "Everything else stays on."));
         printf("  after a fall: %zu bytes for the page, %zu at the start\n", strlen(b), strlen(r));
     }
 }

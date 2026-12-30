@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Pone nombre a los 108 ajustes gráficos del juego que ViceLua Tuner deja en su registro ("xom: all settings").
+"""Names the 108 graphics settings of the game that ViceLua Tuner writes to its log ("xom: all settings").
 
-  lee_ajustes.py registro.log            los que no están como en la definición del juego
-  lee_ajustes.py registro.log --todos    todos
+  read_settings.py vicetuner.log          those that differ from the game's own definition
+  read_settings.py vicetuner.log --all    all of them
 
-Nombres, lugares y valores de la definición: ViceFX (native/m3b3/gfxset_rows.h, juego 01.002.001, GPL-3.0). En 01.003.001 los 12 que ViceLua Tuner
-ya usaba están en el mismo sitio. "reinicio": según ps5-fgng, el juego solo aplica ese ajuste al reconstruir sus imágenes."""
+Names, offsets and default values: ViceFX (native/m3b3/gfxset_rows.h, game 01.002.001, GPL-3.0). In 01.003.001 the 12 that ViceLua Tuner
+already used are in the same place. "restart": according to ps5-fgng, the game only applies that setting when it rebuilds its images."""
 import re
 import struct
 import sys
 
-REINICIO = {0x1c, 0x40, 0x44, 0x4c, 0x50, 0x54, 0x5c, 0x64, 0x68, 0x70, 0x74, 0x78, 0xb0, 0xb4, 0x118, 0x124, 0x140, 0x144, 0x158, 0x168, 0x16c, 0x18c, 0x190, 0x194, 0x198, 0x1a8, 0x1ac, 0x1b0, 0x1ec, 0x1f0, 0x1f4, 0x1f8, 0x1fc, 0x200, 0x208}
-FILAS = [
+RESTART = {0x1c, 0x40, 0x44, 0x4c, 0x50, 0x54, 0x5c, 0x64, 0x68, 0x70, 0x74, 0x78, 0xb0, 0xb4, 0x118, 0x124, 0x140, 0x144, 0x158, 0x168, 0x16c, 0x18c, 0x190, 0x194, 0x198, 0x1a8, 0x1ac, 0x1b0, 0x1ec, 0x1f0, 0x1f4, 0x1f8, 0x1fc, 0x200, 0x208}
+ROWS = [
     ("Hdr", 3124, "BOOL", "1"),
     ("HdrIntensity", 3128, "UINT", "50"),
     ("HdrPeakBrightnessUIDefaultNits", 3132, "UINT", "600"),
@@ -124,22 +124,22 @@ FILAS = [
 
 
 def main():
-    todos = "--todos" in sys.argv
+    show_all = "--all" in sys.argv
     a = [x for x in sys.argv[1:] if x[0] != "-"]
     if len(a) != 1:
         sys.exit(__doc__)
     b = bytearray(0xde8)
-    visto = 0
+    seen = 0
     for m in re.finditer(r"xom: all settings \+0x([0-9a-f]+) ([0-9a-f]+)", open(a[0], errors="replace").read()):
         o, d = int(m[1], 16), bytes.fromhex(m[2])
         b[o:o + len(d)] = d
-        visto |= 1 << (o - 0xc34) // 112
-    if visto != 15:
-        sys.exit("Ese registro no tiene los ajustes completos.")
-    for n, o, t, d in FILAS:
+        seen |= 1 << (o - 0xc34) // 112
+    if seen != 15:
+        sys.exit("That log does not hold the complete settings.")
+    for n, o, t, d in ROWS:
         v = b[o] if t == "BOOL" else struct.unpack_from({"INT": "<i", "UINT": "<I", "FLOAT": "<f"}[t], b, o)[0]
-        if todos or abs(float(v) - float(d)) > 1e-6:
-            print("%-42s %-10s (definición %s)%s" % (n, "%g" % v, d, "  reinicio" if o - 0xc18 in REINICIO else ""))
+        if show_all or abs(float(v) - float(d)) > 1e-6:
+            print("%-42s %-10s (default %s)%s" % (n, "%g" % v, d, "  restart" if o - 0xc18 in RESTART else ""))
 
 
 if __name__ == "__main__":

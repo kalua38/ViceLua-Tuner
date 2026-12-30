@@ -1298,7 +1298,7 @@ static void xom_fps_tick(struct vt_state *st, unsigned long now) {
 #define XOM_GFX_PENDING      0x06a0u
 
 /* All 108 graphics settings of the game as it starts, once per game, as they lie in its applied copy: four lines of the log that
- * tools/lee_ajustes.py puts names to. Only reading. */
+ * tools/read_settings.py puts names to. Only reading. */
 #define XOM_GFX_ALL      0x0c34u        /* Hdr .. */
 #define XOM_GFX_ALL_LEN  0x01b4u        /* .. ManualMipBias */
 static void xom_gfx_write_down(uint32_t pid, uint64_t mgr) {
@@ -2398,7 +2398,7 @@ static void fg_ended(enum fg_end how, uint32_t why) {
 static void fg_ended_text(char *b, size_t cap) {
     if (g_st.cfg.fg_fell) snprintf(b, cap, "%s", FG_FELL_SAY);
     else if (g_fps_fell && !g_fg_mine) snprintf(b, cap, "%s", FPS_FELL_SAY);
-    else if (g_fg_why)    snprintf(b, cap, "%s %s", fg_end_text(g_fg_why), g_fg_mine ? fg_new_text(g_fg_mine) : "Todo sigue encendido.");
+    else if (g_fg_why)    snprintf(b, cap, "%s %s", fg_end_text(g_fg_why), g_fg_mine ? fg_new_text(g_fg_mine) : "Everything stays on.");
     else if (cap)         b[0] = '\0';
 }
 
@@ -3629,13 +3629,13 @@ int vt_bridge_grab_json(char *buf, size_t cap) {
     const unsigned long now = now_ms();
     const uint32_t size = stat(GRAB_FILE, &s) == 0 ? (uint32_t)s.st_size : 0u, wait = g_fg_grab_at_ms && (long)(g_fg_grab_at_ms - now) > 0 ? (uint32_t)(g_fg_grab_at_ms - now + 999u) / 1000u : 0u;
     if (g_fg_grab_at_ms)
-        snprintf(say, sizeof(say), "Captura de un cuadro: empieza en %u s.", wait ? wait : 1u);
+        snprintf(say, sizeof(say), "Frame capture: starts in %u s.", wait ? wait : 1u);
     else if (fg_grab_active())
-        snprintf(say, sizeof(say), "Captura de un cuadro: guardada al %u %%.", fg_grab_part_done(&g_fg_grab));
+        snprintf(say, sizeof(say), "Frame capture: %u%% saved.", fg_grab_part_done(&g_fg_grab));
     else if (g_fg_grab_no || g_fg_grab.state == FG_GRAB_GAVE_UP)
-        snprintf(say, sizeof(say), "Captura de un cuadro: no se hizo, %s.", g_fg_grab_no ? g_fg_grab_no : fg_grab_why_name[g_fg_grab.why]);
+        snprintf(say, sizeof(say), "Frame capture: not done, %s.", g_fg_grab_no ? g_fg_grab_no : fg_grab_why_name[g_fg_grab.why]);
     else if (g_fg_grab.state == FG_GRAB_DONE)
-        snprintf(say, sizeof(say), "Captura de un cuadro: lista, %u MB.", size / 1000000u);
+        snprintf(say, sizeof(say), "Frame capture: ready, %u MB.", size / 1000000u);
     return snprintf(buf, cap, "{\"state\":%u,\"size\":%u,\"part\":%u,\"say\":\"%s\"}", g_fg_grab_at_ms ? 1u : fg_grab_active() ? 2u : g_fg_grab_no || g_fg_grab.state == FG_GRAB_GAVE_UP ? 4u :
                     g_fg_grab.state == FG_GRAB_DONE ? 3u : 0u, size, VT_GRAB_PIECE, say);
 }

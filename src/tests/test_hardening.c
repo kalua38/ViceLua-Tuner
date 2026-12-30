@@ -1927,7 +1927,7 @@ static void test_xom_settings_reach_the_game(void) {
     /* 7c. A game that changes them back and forth does not fill the log. */
     gfx_tick(2);
     n = (int)st->cfg.fg;
-    st->cfg.fg = 0u;                        /* nothing goes in by itself here: test_ajustes.h */
+    st->cfg.fg = 0u;                        /* nothing goes in by itself here: test_settings.h */
     gfx_tick(1);
     g_vgame.log_lines = 0;
     for (i = 0; i < 60; i++) {
@@ -2185,7 +2185,7 @@ static void test_xom_settings_reach_the_game(void) {
     g_vgame.log[0] = '\0';
     vt_bridge_detach();
     vt_bridge_attach_ex(77u, MOCK_BASE, 1);
-    assert(st->gfx_wait == 0);              /* 'Aplicar ahora' is not offered, not even for a moment */
+    assert(st->gfx_wait == 0);              /* 'Apply now' is not offered, not even for a moment */
     vt_bridge_set_xom_fps_scan(0x0e677000u, 0x0e697000u);
     gfx_timer(0x0e6873b0u, 620u);
     gfx_tick(3);
@@ -2204,14 +2204,14 @@ static void test_xom_settings_reach_the_game(void) {
     gfx_tick(20);
     gfx_says("{\"state\":3,\"low_shadows\":5,\"low_reflections\":3,\"low_volumetric\":5,\"low_bvh\":1,");
     assert(gfx_u32(0x0c64u) == 2u && gfx_u32(0x0da4u) == 1u && gfx_u32(0x0cbcu) == 0u);
-    /*     'Usar los ligeros': the values are the same, and now they count. */
+    /*     'Use the light ones': the values are the same, and now they count. */
     assert(vt_config_set_kv(&st->cfg, "low_ask", "0") == 0);
     st->on_config_save(st);
     assert(gfx_u32(0x0c64u + GFX_P) == 1u && g_vgame.gfx_mgr_mem[0x22f0u] == 1u);
     vt_mock_gfx_apply();
     gfx_tick(20);
     gfx_says("{\"state\":3,\"low_shadows\":1,\"low_reflections\":3,\"low_volumetric\":1,\"low_bvh\":1,");
-    /*     'Dejar los originales', without having used them: not one byte. */
+    /*     'Keep the originals', without having used them: not one byte. */
     st = gfx_play(1u, 1u, 1u, 0u);
     st->cfg.low_ask = 7u;
     memcpy(before, g_vgame.gfx_mgr_mem, sizeof(before));

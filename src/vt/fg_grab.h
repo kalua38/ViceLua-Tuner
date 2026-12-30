@@ -62,7 +62,7 @@ struct fg_grab_part {
     uint32_t at, len, got, crc;         /* where in the set; how much of it there is; crc32 of that */
     uint64_t file;
 };
-struct fg_grab_head {                   /* tools/lee_captura.py reads this */
+struct fg_grab_head {                   /* tools/read_capture.py reads this */
     char     magic[8];                  /* "VTGRAB1" */
     uint32_t head, size, parts, whole;  /* bytes of this, of all; 1 = every part is whole */
     uint32_t vel_w, vel_h, blocks, out_w, out_h, x0, y0, w, h;

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""tools/lee_registro.py on recordings made here, in which everything is known: python3 test_lee_registro.py [folder for the files] [real recording from the tests in C]"""
+"""tools/read_record.py on recordings made here, in which everything is known: python3 test_read_record.py [folder for the files] [real recording from the tests in C]"""
 import http.server, json, os, struct, sys, tempfile, threading, zlib
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
-import lee_registro as lr
+import read_record as lr
 
 EPOCH = 1798000000
 
 
-class Hace:
+class Maker:
     """a recording, block by block"""
     def __init__(self, ses=EPOCH):
         self.ses, self.seq, self.b, self.cur, self.at = ses, 0, bytearray(), bytearray(), 0
@@ -31,9 +31,9 @@ class Hace:
         self.cur += struct.pack('<2BHI', t, 1, 8 + len(p), ms) + p
 
 
-def juego(ses=EPOCH, mins=6, slow_ms=37., thread='[GTA] Render', gpu=False, drift=0.):
+def game(ses=EPOCH, mins=6, slow_ms=37., thread='[GTA] Render', gpu=False, drift=0.):
     """he drives round a square again and again; one quarter of it is slow. The clock of the pad reads begins just before it goes round (32 bits)"""
-    h, us, ix, epoch0 = Hace(ses), 2 ** 32 - 60_000_000, 1000, ses
+    h, us, ix, epoch0 = Maker(ses), 2 ** 32 - 60_000_000, 1000, ses
     n = mins * 60
     h.rec('text', json.dumps(dict(what='begin', pid=77, version='t')).encode(), 0)
     h.rec('set', json.dumps(dict(fg=1, lod_scale=0)).encode(), 0)
@@ -103,12 +103,12 @@ def juego(ses=EPOCH, mins=6, slow_ms=37., thread='[GTA] Render', gpu=False, drif
             if s == 100:
                 h.rec('mark', json.dumps(dict(n=1, pad=1, ix=ix, trial=0)).encode(), ms)
                 h.rec('detail', b''.join(struct.pack('<3I5H2B', ms - 12 * k, 0, 4, ix & 65535, 0, 0, 0, 0, 1, 12) for k in range(300)), ms)
-                h.rec('note', 'TV: ViceTuner. Registro: momento 1 marcado.'.encode(), ms)
+                h.rec('note', 'TV: ViceLua Tuner. Recording: moment 1 marked.'.encode(), ms)
                 h.rec('text', json.dumps(dict(what='tv', n=1, us=2500, all_us=2700, rc=0)).encode(), ms)
                 h.rec('text', json.dumps(dict(what='tv', n=1, us=61000, all_us=75000, rc=0)).encode(), ms)
                 h.rec('text', json.dumps(dict(what='tv', n=2, us=9000)).encode(), ms)
-                h.rec('change', json.dumps(dict(key='lod_scale', value='90 %', proof='held', his=1, pad=0, back=0, ms=1800, why='El juego la tiene en 90 %.')).encode(), ms)
-                h.rec('change', json.dumps(dict(key='fg', value='encendida', proof='measured', his=0, pad=0, back=0, ms=2100, why='Crea 30 imágenes por segundo.')).encode(), ms)
+                h.rec('change', json.dumps(dict(key='lod_scale', value='90%', proof='held', his=1, pad=0, back=0, ms=1800, why='Active at 90%. Most noticeable on distant objects.')).encode(), ms)
+                h.rec('change', json.dumps(dict(key='fg', value='30 to 60', proof='measured', his=0, pad=0, back=0, ms=2100, why='Mode active, generating 30 FPS.')).encode(), ms)
             if s == 200:
                 h.rec('set', json.dumps(dict(fg=1, lod_scale=90)).encode(), ms)
             h.rec('image', b''.join(struct.pack('<2H4B2II4I', seq + k & 65535, 4096, 4, 2, 0, 1, 0x70007000, 0x70007000, 0, 100, 0, 0, 0) for k in range(30)), ms); seq += 30
@@ -124,7 +124,7 @@ def juego(ses=EPOCH, mins=6, slow_ms=37., thread='[GTA] Render', gpu=False, drif
     return bytes(h.b), truth
 
 
-def cerca(a, b, e):
+def near(a, b, e):
     assert a is not None and abs(a - b) <= e, (a, b, e)
 
 
@@ -132,53 +132,53 @@ def main():
     d = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp()
     os.makedirs(d, exist_ok=True)
     save = lambda n, b: (open(os.path.join(d, n), 'wb').write(b), os.path.join(d, n))[1]
-    a, ta = juego()
-    b, tb = juego(EPOCH + 90000, slow_ms=35.5, drift=0.)
-    fa, fb = save('registro-a.bin', a), save('registro-b.bin', b)
-    o, h, _ = lr.informe(fa, fb)
-    assert o['huecos'] == 0 and o['dañados'] == 0 and o['final'] == 'se cerró el juego'
-    cerca(o['lentos_s'], ta['slow'], 8); cerca(o['jugando_s'], 360, 2)
-    assert o['freno'][0]['que'] == 'un hilo lleno' and o['freno'][0]['hilo'] == '[GTA] Render' and o['freno'][0]['parte'] > .9
-    x = o['hilos'][0]
-    assert x['hilo'] == '[GTA] Render'; cerca(x['lento'], .97, .03); cerca(x['rapido'], .69, .03)
-    assert o['fg_pace']['nucleo'] == 5 and o['fg_pace']['su_nucleo'] == 4 and not o['fg_pace']['mismo']
-    cerca(o['total']['retraso_ms'], 98, 1.5)
-    cerca(o['relojes_lento_rapido']['gpu_mhz'][0], 2100, 40); cerca(o['relojes_lento_rapido']['gpu_mhz'][1], 2230, 20)
-    q = [c for c in o['colas'] if c['cola'] == '20'][0]; assert q['por_cuadro_lento'] > 2 * q['por_cuadro_rapido']
-    assert len(o['marcas']) == 1 and o['marcas'][0]['desde'] == 'mando' and o['marcas'][0]['miradas'] == 300 and o['cambios'] == [dict(s=200, cambio=dict(lod_scale=[0, 90]))]
-    assert o['costo_avisos']['avisos'] == 4 and o['costo_avisos']['us_mayor'] == 61000 and o['costo_avisos']['con_registro_us_mayor'] == 75000 and '61000' in h
-    assert [x['ajuste'] for x in o['comprobados']] == ['lod_scale', 'fg'] and 'Resultado: Distancia de dibujado, 90 %: comprobado, el juego lo tiene.' in h and 'Resultado: Generación' not in h
-    assert o['medidas'][0]['ms'] == -4.1 and o['medidas'][0]['solo'] and 'Sombras, original a sin trazado de rayos' in h and 'termina antes' in h
-    c = o['comparacion']                                 # three quarters are the same, one is 1.5 ms faster in the other
-    assert c['celdas'] >= 36; cerca(c['ms'][0], -.375, .12)
+    a, ta = game()
+    b, tb = game(EPOCH + 90000, slow_ms=35.5, drift=0.)
+    fa, fb = save('record-a.bin', a), save('record-b.bin', b)
+    o, h, _ = lr.report(fa, fb)
+    assert o['gaps'] == 0 and o['damaged'] == 0 and o['end'] == 'the game was closed'
+    near(o['slow_s'], ta['slow'], 8); near(o['playing_s'], 360, 2)
+    assert o['brake'][0]['what'] == 'one thread full' and o['brake'][0]['thread'] == '[GTA] Render' and o['brake'][0]['share'] > .9
+    x = o['threads'][0]
+    assert x['thread'] == '[GTA] Render'; near(x['slow'], .97, .03); near(x['fast'], .69, .03)
+    assert o['fg_pace']['core'] == 5 and o['fg_pace']['its_core'] == 4 and not o['fg_pace']['same']
+    near(o['total']['lag_ms'], 98, 1.5)
+    near(o['clocks_slow_fast']['gpu_mhz'][0], 2100, 40); near(o['clocks_slow_fast']['gpu_mhz'][1], 2230, 20)
+    q = [c for c in o['queues'] if c['queue'] == '20'][0]; assert q['per_frame_slow'] > 2 * q['per_frame_fast']
+    assert len(o['marks']) == 1 and o['marks'][0]['by'] == 'pad' and o['marks'][0]['looks'] == 300 and o['marks'][0]['notes'] == [] and o['changes'] == [dict(s=200, change=dict(lod_scale=[0, 90]))]
+    assert o['notice_cost']['notices'] == 4 and o['notice_cost']['us_max'] == 61000 and o['notice_cost']['with_log_us_max'] == 75000 and '61000' in h
+    assert [x['setting'] for x in o['checked']] == ['lod_scale', 'fg'] and 'Result: Draw distance, 90%: checked, the game holds it.' in h and 'Result: Frame rate' not in h
+    assert o['measured'][0]['ms'] == -4.1 and o['measured'][0]['alone'] and 'Shadows, original to no ray tracing' in h and 'ends sooner' in h
+    c = o['comparison']                                  # three quarters are the same, one is 1.5 ms faster in the other
+    assert c['cells'] >= 36; near(c['ms'][0], -.375, .12)
     assert '<script src' not in h and 'http' not in h.replace('http-equiv', '') and 'border-left' not in h and 'gradient' not in h and 'uppercase' not in h
     # the graphics card is the brake
-    o2, _, _ = lr.informe(save('registro-g.bin', juego(gpu=True)[0]))
-    assert o2['freno'][0]['que'] == 'tarjeta grafica' and o2['freno'][0]['parte'] > .9
+    o2, _, _ = lr.report(save('record-g.bin', game(gpu=True)[0]))
+    assert o2['brake'][0]['what'] == 'graphics card' and o2['brake'][0]['share'] > .9
     # the first evening: the threads and the heat come late, or never. The first lines say what is known, what is not, and since when
-    def sin(late, what=('cpu', 'state', 'clocks')):
-        was = Hace.rec
-        Hace.rec = lambda self, name, p, ms: None if name in what and ms < late * 1000 else was(self, name, p, ms)
+    def without(late, what=('cpu', 'state', 'clocks')):
+        was = Maker.rec
+        Maker.rec = lambda self, name, p, ms: None if name in what and ms < late * 1000 else was(self, name, p, ms)
         try:
-            return lr.informe(save('registro-t.bin', juego()[0]))[0]
+            return lr.report(save('record-t.bin', game()[0]))[0]
         finally:
-            Hace.rec = was
-    v = lr.veredicto(sin(240))
-    assert v[1].index('[GTA] Render') < v[1].index('sin saber qué hilo') and any('Los hilos se leyeron desde el minuto ' in x for x in v) and any('El calor y los relojes, desde' in x for x in v), v
-    v = lr.veredicto(sin(10 ** 6))
-    assert 'Render' not in ' '.join(v) and any('No hay lectura de los hilos' in x for x in v) and any('No hay lectura del calor' in x for x in v), v
-    assert not lr.falta(o), lr.falta(o)
-    x = o['fila_corta']
-    assert (x['estado'], x['pares_en_total'], x['ms_por_cuadro'], x['retraso_ms'], x['adelanto_con_ms'], x['adelanto_sin_ms'], x['apagada_por_repetidas']) == ('se queda', 2, .15, -15., 9., 30., 1) and 'La respuesta en zonas pesadas' in h, x
+            Maker.rec = was
+    v = lr.verdict(without(240))
+    assert v[1].index('[GTA] Render') < v[1].index('thread not known') and any('The threads were read from minute ' in x for x in v) and any('The heat and the clocks, from minute' in x for x in v), v
+    v = lr.verdict(without(10 ** 6))
+    assert 'Render' not in ' '.join(v) and any('The threads were not read' in x for x in v) and any('The heat and the clocks were not read' in x for x in v), v
+    assert not lr.missing(o), lr.missing(o)
+    x = o['short_line']
+    assert (x['state'], x['pairs_in_all'], x['ms_per_frame'], x['lag_ms'], x['early_with_ms'], x['early_without_ms'], x['off_for_repeats']) == ('stays', 2, .15, -15., 9., 30., 1) and 'The response in heavy zones' in h, x
     # cut anywhere, and damaged in the middle: the rest is still right
     for k in (17, 4000, 30000, len(a) // 2):
-        o3, _, _ = lr.informe(save('registro-c.bin', a[:-k]))
-        assert o3['dañados'] <= 1 and 'de golpe' in o3['final'] and o3['jugando_s'] > 100
+        o3, _, _ = lr.report(save('record-c.bin', a[:-k]))
+        assert o3['damaged'] <= 1 and 'abruptly' in o3['end'] and o3['playing_s'] > 100
     z = bytearray(a)
     for k in (len(a) // 3, len(a) // 2):
         z[k:k + 50] = bytes(50)
-    o4, _, _ = lr.informe(save('registro-d.bin', bytes(z)))
-    assert o4['huecos'] >= 1 and o4['jugando_s'] > 330 and abs(o4['total']['ms_por_cuadro'] - o['total']['ms_por_cuadro']) < .1 and o4['freno'][0]['hilo'] == '[GTA] Render'
+    o4, _, _ = lr.report(save('record-d.bin', bytes(z)))
+    assert o4['gaps'] >= 1 and o4['playing_s'] > 330 and abs(o4['total']['ms_per_frame'] - o['total']['ms_per_frame']) < .1 and o4['brake'][0]['thread'] == '[GTA] Render'
     # over the network, with a line that breaks and one that lies
     fails = dict(n=0)
     class Srv(http.server.BaseHTTPRequestHandler):
@@ -194,15 +194,15 @@ def main():
             self.send_response(200); self.send_header('Content-Length', str(len(p))); self.end_headers(); self.wfile.write(p)
     s = http.server.HTTPServer(('127.0.0.1', 0), Srv)
     threading.Thread(target=s.serve_forever, daemon=True).start()
-    f = lr.baja(f'http://127.0.0.1:{s.server_port}', os.path.join(d, 'red'), None)
+    f = lr.fetch(f'http://127.0.0.1:{s.server_port}', os.path.join(d, 'net'), None)
     s.shutdown()
     assert open(f, 'rb').read() == a
     if len(sys.argv) > 2:                                # one from the tests in C: the two sides agree on the file
-        o5, h5, _ = lr.informe(sys.argv[2])
-        assert o5['huecos'] == 0 and o5['dañados'] == 0 and len(o5['fuentes']) == 8 and o5['hilos'][0]['hilo'] == '[GTA] Render' and o5['jugando_s'] > 300 and o5['imagen']['imagenes'] > 1000 and o5['relojes'][0]['gpu_mhz'] == 2230
-        cerca(o5['total']['ms_por_cuadro'], 33.3, .2)
-    open(os.path.join(d, 'registro-a.html'), 'w').write(h)
-    print('lee_registro: all of it right')
+        o5, h5, _ = lr.report(sys.argv[2])
+        assert o5['gaps'] == 0 and o5['damaged'] == 0 and len(o5['sources']) == 8 and o5['threads'][0]['thread'] == '[GTA] Render' and o5['playing_s'] > 300 and o5['image']['images'] > 1000 and o5['clocks'][0]['gpu_mhz'] == 2230
+        near(o5['total']['ms_per_frame'], 33.3, .2)
+    open(os.path.join(d, 'record-a.html'), 'w').write(h)
+    print('read_record: all of it right')
 
 
 if __name__ == '__main__':

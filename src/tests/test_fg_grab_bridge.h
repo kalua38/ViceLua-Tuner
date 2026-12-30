@@ -40,16 +40,16 @@ static void test_fg_grab_bridge(void) {
     ev_his(0u);
     c = vt_bridge_config();
     fd_post("fg_grab", "1"); vt_bridge_poll(0);
-    assert(gb_json("\"state\":0") || gb_json("abre el juego"));      /* no game */
+    assert(gb_json("\"state\":0") || gb_json("launch the game"));      /* no game */
     ev_open();
     fq_play(2u);
     fd_post("fg_grab", "1"); vt_bridge_poll(0);
-    assert(gb_json("\"state\":4") && gb_json("todavía no") && gb_mark() != 't' && !gb_there(1));      /* not everything is in yet */
+    assert(gb_json("\"state\":4") && gb_json("not active yet") && gb_mark() != 't' && !gb_there(1));      /* not everything is in yet */
     for (s = 0u; s < 700u && !ev_all(c); s++) fq_play(1u);
     fq_play(5u);
     assert(ev_all(c) && gb_nothing(c));
     fd_post("fg_grab", "1"); vt_bridge_poll(0);
-    assert(gb_json("mayor de 1260p") && !gb_there(1));
+    assert(gb_json("above 1260p") && !gb_there(1));
     {   /* his size */
         uint32_t *td = (uint32_t *)(void *)(fd_mem + FG_VEL_TD_OFF);
         for (i = 0u; i < 16u; i += 8u) { td[i + 1u] = (td[i + 1u] & 0x3fffffffu) | (2239u & 3u) << 30; td[i + 2u] = 2239u >> 2 | 1259u << 14; }
@@ -73,9 +73,9 @@ static void test_fg_grab_bridge(void) {
     fd_post("fg_grab", "3");
     assert(gb_json("\"state\":1") && gb_mark() != 't');
     for (s = 0u; s < 60u && gb_mark() != 't' && !gb_json("\"state\":3"); s++) { fq_play(1u); assert(gb_nothing(c)); }
-    assert(s >= 28u && s <= 36u && fd_said_n > said && strstr(fd_said, "guarda la partida"));
+    assert(s >= 28u && s <= 36u && fd_said_n > said && strstr(fd_said, "save your game now"));
     for (s = 0u; s < 30u && !gb_json("\"state\":3"); s++) { fq_play(1u); assert(gb_nothing(c) && fd_json("\"live\":4")); }
-    assert(s < 30u && gb_mark() == 'o' && gb_there(2) && !gb_there(1) && gb_json("lista") && strstr(fd_log, "fg_grab: done"));
+    assert(s < 30u && gb_mark() == 'o' && gb_there(2) && !gb_there(1) && gb_json("Frame capture: ready") && strstr(fd_log, "fg_grab: done"));
     gg_check(gb_path[2], 1); gg_same_as_before();
     is = *c;
     assert(is.fg_run == was.fg_run && is.fg_copy == 4u && !is.fg_fell && !is.ask_grab);
@@ -112,7 +112,7 @@ static void test_fg_grab_bridge(void) {
     for (s = 0u; s < 300u && !gb_json("\"state\":2"); s++) vt_bridge_poll(0);
     assert(gb_json("\"state\":2") && gb_mark() == 't' && gb_there(1));
     fd_post("fg_follow", "2");
-    assert(gb_json("\"state\":4") && gb_json("algo cambi") && gb_mark() == 'o' && !gb_there(1) && gb_there(2));
+    assert(gb_json("\"state\":4") && gb_json("something changed") && gb_mark() == 'o' && !gb_there(1) && gb_there(2));
     gg_same_as_before();
     fd_post("fg_follow", "0"); fq_play(3u);
     /* the same when the request that brings them asks for a capture as well */
@@ -148,7 +148,7 @@ static void test_fg_grab_bridge(void) {
     }
     fq_play(60u);
     fd_post("fg_grab", "1"); vt_bridge_poll(0);
-    assert(gb_json("en medio de la anterior") && gb_mark() == 'n');
+    assert(gb_json("during the previous capture") && gb_mark() == 'n');
     /* the game ends in the middle: the mark stays, nothing of it is touched any more, and the next request says so once */
     fd_post("fg_grab", "1");
     for (s = 0u; s < 2000u && !gb_json("\"state\":2"); s++) { fq_frames(1u); }
@@ -158,7 +158,7 @@ static void test_fg_grab_bridge(void) {
     assert(!gg_writes && gb_mark() == 't' && !gb_there(1) && gb_there(2));
     ev_open(); fd_pid = 7u; fq_play(60u);
     fd_post("fg_grab", "1"); vt_bridge_poll(0);
-    assert(gb_json("\"state\":4") && gb_json("en medio de la anterior") && gb_mark() == 'n');
+    assert(gb_json("\"state\":4") && gb_json("during the previous capture") && gb_mark() == 'n');
     /* never asked for: not one read or write of it, and the page has no line */
     ev_close();
     fd_pid = pid;

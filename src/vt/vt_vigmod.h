@@ -14,7 +14,7 @@
  *
  * What is written: only the variables marked `cut` of an effect that is certain (vm_sig.need), and only while every
  * number of that effect that was seen when it was found is still there. What is learned is kept even when nothing is
- * recognised: the rows and what they point to go to a file (tools/lee_vineta.py reads it) and a sample to the log.
+ * recognised: the rows and what they point to go to a file (tools/read_vignette.py reads it) and a sample to the log.
  *
  * This file knows nothing about the PS5: memory comes through struct vm_io, a little per call. */
 #ifndef VT_VIGMOD_H
